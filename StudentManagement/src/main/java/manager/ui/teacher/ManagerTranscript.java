@@ -22,7 +22,7 @@ import manager.ui.UITheme;
  * @author Dell
  */
 public class ManagerTranscript extends javax.swing.JPanel {
-    private int flag = 0;
+    private String teacher;
     private AcademicTranscriptControl academicTranscriptControl;
 
     /**
@@ -88,7 +88,7 @@ public class ManagerTranscript extends javax.swing.JPanel {
                 java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Integer.class, java.lang.String.class, java.lang.String.class, java.lang.Float.class, java.lang.Float.class, java.lang.String.class
             };
             boolean[] canEdit = new boolean[]{
-                false, false, false, false, false, false, true, true, true
+                false, false, false, false, false, false, true, true, false
             };
 
             public Class getColumnClass(int columnIndex) {
@@ -101,6 +101,10 @@ public class ManagerTranscript extends javax.swing.JPanel {
         });
     }
     
+    void setTeacher(String teacher) {
+        this.teacher = teacher;
+    }
+
     public void reset() {
         statusLabel.setText(null);
     }
@@ -232,7 +236,7 @@ public class ManagerTranscript extends javax.swing.JPanel {
                 java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Integer.class, java.lang.String.class, java.lang.String.class, java.lang.Float.class, java.lang.Float.class, java.lang.String.class
             };
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, true, true, true
+                false, false, false, false, false, false, true, true, false
             };
 
             public Class getColumnClass(int columnIndex) {
@@ -267,60 +271,79 @@ public class ManagerTranscript extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void classCodeTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_classCodeTextFieldActionPerformed
-        flag = 1;
-        String classCode = classCodeTextField.getText();
-        if (classCode.equals("")) {
-            return;
-        }
-        List<AcademicTranscriptEntity> resultList = academicTranscriptControl.getTranscriptForTeacherCc(classCode);
-        displayTrancript(resultList);
+        loadTranscript(true);
     }//GEN-LAST:event_classCodeTextFieldActionPerformed
 
     private void studentCodeTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_studentCodeTextFieldActionPerformed
-        flag = 2;
-        String studentCode = studentCodeTextField.getText();
-        if (studentCode.equals("")) {
-            return;
-        }
-        List<AcademicTranscriptEntity> resultList = academicTranscriptControl.getTranscriptForTeacherSc(studentCode);
-        displayTrancript(resultList);
+        loadTranscript(false);
     }//GEN-LAST:event_studentCodeTextFieldActionPerformed
 
+    private void loadTranscript(boolean byClass) {
+        try {
+            List<AcademicTranscriptEntity> rows = byClass
+                    ? academicTranscriptControl.getTranscriptForTeacherCc(
+                            Integer.parseInt(classCodeTextField.getText().trim()), teacher)
+                    : academicTranscriptControl.getTranscriptForTeacherSc(
+                            studentCodeTextField.getText().trim(), teacher);
+            displayTrancript(rows);
+            statusLabel.setForeground(UITheme.TEXT_SECONDARY);
+            statusLabel.setText(rows.isEmpty() ? "Không tìm thấy kết quả trong lớp được phân công." : " ");
+        } catch (NumberFormatException exception) {
+            showSearchError("Mã lớp học phần phải là số nguyên.");
+        } catch (RuntimeException exception) {
+            showSearchError("Không tải được bảng điểm.");
+        }
+    }
+
+    private void showSearchError(String message) {
+        displayTrancript(java.util.Collections.emptyList());
+        statusLabel.setForeground(UITheme.ERROR);
+        statusLabel.setText(message);
+    }
+
     private void updateButtonMousePressed(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_updateButtonMousePressed
-        String classCode = classCodeTextField.getText();
-        String studentCode = studentCodeTextField.getText();
-        if(classCode.equals("") && studentCode.equals("")) {
+        if (transcriptTable.isEditing() && !transcriptTable.getCellEditor().stopCellEditing()) {
             return;
         }
-        
-        ArrayList<AcademicTranscriptEntity> list = new ArrayList<AcademicTranscriptEntity>();
-        DefaultTableModel dm = (DefaultTableModel) transcriptTable.getModel();
-        int rowCount = dm.getRowCount();
-        for (int i = rowCount - 1; i >= 0; i--) {
-            AcademicTranscriptEntity entity = new AcademicTranscriptEntity();
-            entity.setMssv((String) dm.getValueAt(i, 5));
-            entity.setMaLopDK((String) dm.getValueAt(i, 4));
-            entity.setDiemQt((Float) dm.getValueAt(i, 6));
-            entity.setDiemCk((Float) dm.getValueAt(i, 7));
-
-            list.add(entity);
+        if (transcriptTable.getRowCount() == 0) {
+            statusLabel.setForeground(UITheme.ERROR);
+            statusLabel.setText("Hãy tra cứu bảng điểm trước khi lưu.");
+            return;
         }
-        academicTranscriptControl.updateTranscript(list);
-        statusLabel.setForeground(UITheme.SUCCESS);
-        statusLabel.setText("Cập nhật điểm thành công.");
-        List<AcademicTranscriptEntity> resultList;
-        switch(flag) {
-            case 1:
-                resultList = academicTranscriptControl.getTranscriptForTeacherCc(classCode);
-                displayTrancript(resultList);
-                break;
-            case 2:
-                resultList = academicTranscriptControl.getTranscriptForTeacherSc(studentCode);
-                displayTrancript(resultList);
-                break;
+
+        List<AcademicTranscriptEntity> rows = new ArrayList<>();
+        try {
+            for (int index = 0; index < transcriptTable.getModel().getRowCount(); index++) {
+                javax.swing.table.TableModel model = transcriptTable.getModel();
+                AcademicTranscriptEntity row = new AcademicTranscriptEntity();
+                row.setMssv((String) model.getValueAt(index, 5));
+                row.setMaLopDK((String) model.getValueAt(index, 4));
+                row.setDiemQt(readScore(model.getValueAt(index, 6)));
+                row.setDiemCk(readScore(model.getValueAt(index, 7)));
+                rows.add(row);
+            }
+            academicTranscriptControl.updateTranscript(rows, teacher);
+            statusLabel.setForeground(UITheme.SUCCESS);
+            statusLabel.setText("Đã lưu điểm quá trình và điểm thi.");
+        } catch (IllegalArgumentException exception) {
+            statusLabel.setForeground(UITheme.ERROR);
+            statusLabel.setText("Điểm phải nằm trong khoảng từ 0 đến 10.");
+        } catch (RuntimeException exception) {
+            statusLabel.setForeground(UITheme.ERROR);
+            statusLabel.setText("Không lưu được điểm. Hãy kiểm tra lại phân công lớp.");
         }
     }//GEN-LAST:event_updateButtonMousePressed
 
+    private static Float readScore(Object value) {
+        if (value == null) {
+            return null;
+        }
+        float score = Float.parseFloat(value.toString());
+        if (!Float.isFinite(score) || score < 0 || score > 10) {
+            throw new IllegalArgumentException("Điểm không hợp lệ.");
+        }
+        return score;
+    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JLabel classCodeLabel;

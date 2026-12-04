@@ -85,7 +85,12 @@ public class AcademicTranscriptPanel extends javax.swing.JPanel {
             oneRow.add(student.getDiemChu());
             tableData.add(oneRow);
         }
-        transcriptTable.setModel(new DefaultTableModel(tableData, tableHeaders));
+        transcriptTable.setModel(new DefaultTableModel(tableData, tableHeaders) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
     }
     
     private void displayStudyResult(List resultList) {
@@ -118,7 +123,12 @@ public class AcademicTranscriptPanel extends javax.swing.JPanel {
             oneRow.add(student.getThieuDiem());
             tableData.add(oneRow);
         }
-        studyResultTable.setModel(new DefaultTableModel(tableData, tableHeaders));
+        studyResultTable.setModel(new DefaultTableModel(tableData, tableHeaders) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
     }
     
     /**

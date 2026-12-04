@@ -95,16 +95,20 @@ public class ClassListPanel extends javax.swing.JPanel {
     
     public void addTermComboBox() {
         List<String> classList = classListControl.getTermList();
-        for (String clas : classList) {
-            termComboBox.addItem(clas);
+        if (classList != null) {
+            for (String clas : classList) {
+                termComboBox.addItem(clas);
+            }
         }
-        termComboBox.setSelectedIndex(0);
+        termComboBox.setSelectedIndex(termComboBox.getItemCount() > 0 ? 0 : -1);
     }
     
     public void addFacultyComboBox() {
         List<String> facultyList = classListControl.getFacultyList();
-        for (String faculty : facultyList) {
-            facultyComboBox.addItem(faculty);
+        if (facultyList != null) {
+            for (String faculty : facultyList) {
+                facultyComboBox.addItem(faculty);
+            }
         }
         facultyComboBox.setSelectedIndex(-1);
     }

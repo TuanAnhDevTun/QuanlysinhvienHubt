@@ -52,9 +52,10 @@ public final class ClassListControl {
         try {
             tx = session.beginTransaction();
             SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("SELECT DISTINCT REVERSE("
-                    + "SUBSTRING(REVERSE(ma_lop), 1, CHARINDEX('K', REVERSE(ma_lop)) - 1)) "
-                    + "AS khoa_hoc FROM LopSV ORDER BY khoa_hoc DESC;");
+            query = (SQLQuery) session.createSQLQuery("SELECT DISTINCT "
+                    + "RIGHT(ma_lop, NULLIF(CHARINDEX('K', REVERSE(ma_lop)), 0) - 1) AS khoa_hoc "
+                    + "FROM dbo.LopSV WHERE CHARINDEX('K', REVERSE(ma_lop)) > 1 ORDER BY khoa_hoc DESC;")
+                    .addScalar("khoa_hoc", StringType.INSTANCE);
             
             tx.commit();
             return query.list();

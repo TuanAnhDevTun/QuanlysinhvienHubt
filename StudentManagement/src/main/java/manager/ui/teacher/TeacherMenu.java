@@ -29,6 +29,7 @@ public class TeacherMenu extends javax.swing.JFrame {
         this.userName = userName;
         informationControl = new InformationControl(userName);
         initComponents();
+        modifyTranscriptTab.setTeacher(userName);
         applyModernTheme();
         setResizable(true);
         helloLabel.setText("<html>Xin chào, <b>" + userName + "</b></html>");
