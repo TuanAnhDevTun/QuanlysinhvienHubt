@@ -18,16 +18,19 @@ final class FrmQuanLyKhoaHocPhan extends JPanel {
     private final boolean courses;
     private final JTextField keyword = new JTextField(21);
     private final JComboBox<String> faculty = new JComboBox<>();
+    private final JComboBox<String> programFilter = new JComboBox<>();
     private final JLabel status = new JLabel(" ");
     private final DefaultTableModel model;
     private final JTable table;
     private final List<?> faculties;
+    private final List<?> programs;
     private List<?> items;
 
     FrmQuanLyKhoaHocPhan(boolean courses) {
         super(new BorderLayout(0, 10));
         this.courses = courses;
         faculties = courses ? control.findFaculties() : java.util.Collections.emptyList();
+        programs = courses ? control.programsForCourse("") : java.util.Collections.emptyList();
         String[] columns = courses
                 ? new String[]{"Mã học phần", "Tên học phần", "Khoa", "Thời lượng", "Tín chỉ", "TC học phí", "Trọng số thi (%)"}
                 : new String[]{"Mã khoa", "Tên khoa", "Số lớp", "Số sinh viên", "Số học phần"};
@@ -39,8 +42,9 @@ final class FrmQuanLyKhoaHocPhan extends JPanel {
         GiaoDienChung.styleTable(table, scroll);
         table.getColumnModel().getColumn(1).setPreferredWidth(245);
 
-        JPanel controls = new JPanel(new GridLayout(2, 1));
+        JPanel controls = new JPanel(new GridLayout(courses ? 3 : 2, 1));
         JPanel filters = bar(new JLabel("Mã hoặc tên"), keyword, FrmTrangChu.button("Tìm", this::reload));
+        JPanel programFilters = bar();
         keyword.addActionListener(event -> reload());
         if (courses) {
             faculty.addItem("Tất cả khoa");
@@ -48,7 +52,17 @@ final class FrmQuanLyKhoaHocPhan extends JPanel {
                 faculty.addItem(((Object[]) entry)[1].toString());
             }
             faculty.addActionListener(event -> reload());
-            filters.add(faculty);
+            programFilters.add(new JLabel("Khoa"));
+            programFilters.add(faculty);
+            programFilter.addItem("Tất cả chương trình");
+            for (Object entry : programs) {
+                Object[] program = (Object[]) entry;
+                programFilter.addItem(program[0] + " — " + program[1]);
+            }
+            programFilter.setPrototypeDisplayValue("Tất cả chương trình đào tạo");
+            programFilter.addActionListener(event -> reload());
+            programFilters.add(new JLabel("Chương trình"));
+            programFilters.add(programFilter);
         }
         JPanel actions = bar(FrmTrangChu.button(courses ? "Thêm học phần" : "Thêm khoa", () -> edit(null)),
                 FrmTrangChu.button("Sửa", () -> {
@@ -62,6 +76,9 @@ final class FrmQuanLyKhoaHocPhan extends JPanel {
             actions.add(FrmTrangChu.button("Điều kiện đăng ký", this::editRequirements));
         }
         controls.add(filters);
+        if (courses) {
+            controls.add(programFilters);
+        }
         controls.add(actions);
         add(controls, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
@@ -73,7 +90,9 @@ final class FrmQuanLyKhoaHocPhan extends JPanel {
         try {
             int index = faculty.getSelectedIndex();
             String facultyCode = index > 0 ? ((Object[]) faculties.get(index - 1))[0].toString() : "";
-            items = courses ? control.courseDetails(keyword.getText().trim(), facultyCode)
+            int selectedProgram = programFilter.getSelectedIndex();
+            Integer programCode = selectedProgram > 0 ? (Integer) ((Object[]) programs.get(selectedProgram - 1))[0] : null;
+            items = courses ? control.courseDetails(keyword.getText().trim(), facultyCode, programCode)
                     : control.facultyDetails(keyword.getText().trim());
             model.setRowCount(0);
             for (Object item : items) {
@@ -269,7 +288,9 @@ final class FrmQuanLyKhoaHocPhan extends JPanel {
                 }
             }));
             dialog.add(tools, BorderLayout.NORTH);
-            dialog.add(new JScrollPane(list), BorderLayout.CENTER);
+            JScrollPane scroll = new JScrollPane(list);
+            GiaoDienChung.styleTable(list, scroll);
+            dialog.add(scroll, BorderLayout.CENTER);
             dialog.add(note, BorderLayout.SOUTH);
             dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             dialog.setSize(870, 385);

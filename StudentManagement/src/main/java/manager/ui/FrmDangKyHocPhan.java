@@ -17,6 +17,7 @@ public class FrmDangKyHocPhan extends JPanel implements FrmTrangChu.UnsavedChang
     private final JComboBox<String> semester = new JComboBox<>();
     private final JTextField code = new JTextField(13);
     private final JLabel status = new JLabel(" ");
+    private final JLabel program = new JLabel("Chương trình: —");
     private final JLabel codeError = new JLabel(" ");
     private final JLabel total = new JLabel();
     private final Map<String, DangKyHocPhan> draft = new LinkedHashMap<>();
@@ -36,6 +37,7 @@ public class FrmDangKyHocPhan extends JPanel implements FrmTrangChu.UnsavedChang
     private final JButton remove = FrmTrangChu.button("Bỏ học phần", this::removeModule);
     private final String student;
     private String loadedSemester;
+    private String programName;
     private boolean restoringSemester;
 
     public FrmDangKyHocPhan(String student) {
@@ -47,6 +49,7 @@ public class FrmDangKyHocPhan extends JPanel implements FrmTrangChu.UnsavedChang
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
         toolbar.add(new JLabel("Học kỳ"));
         toolbar.add(semester);
+
         toolbar.add(remove);
         toolbar.add(save);
         toolbar.add(FrmTrangChu.button("Tải lại", () -> load(true)));
@@ -67,8 +70,11 @@ public class FrmDangKyHocPhan extends JPanel implements FrmTrangChu.UnsavedChang
         codeControls.add(code);
         codeControls.add(add);
         codeControls.add(choose);
-        JPanel inputRows = new JPanel(new java.awt.GridLayout(2, 1));
+        JPanel inputRows = new JPanel(new java.awt.GridLayout(3, 1));
         inputRows.add(toolbar);
+        JPanel programRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        programRow.add(program);
+        inputRows.add(programRow);
         inputRows.add(codeControls);
         controls.add(inputRows, BorderLayout.NORTH);
         codeError.setForeground(GiaoDienChung.ERROR);
@@ -90,12 +96,19 @@ public class FrmDangKyHocPhan extends JPanel implements FrmTrangChu.UnsavedChang
             return;
         }
         loadedSemester = null;
+        programName = "Chưa xác định";
+        program.setText("Chương trình: " + programName);
         saved.clear();
         draft.clear();
         available.clear();
         codeError.setText(" ");
         if (selected != null) {
             try {
+                String label = control.getProgramLabel(student);
+                if (label != null) {
+                    programName = label;
+                    program.setText("Chương trình: " + programName);
+                }
                 for (DangKyHocPhan module : control.getAvailableModules(student)) {
                     available.put(module.getMaHp().toUpperCase(Locale.ROOT), module);
                 }
@@ -149,26 +162,11 @@ public class FrmDangKyHocPhan extends JPanel implements FrmTrangChu.UnsavedChang
     }
 
     private void chooseModule() {
-        java.util.List<DangKyHocPhan> options = new java.util.ArrayList<>();
-        DefaultListModel<String> labels = new DefaultListModel<>();
-        for (DangKyHocPhan module : available.values()) {
-            if (!draft.containsKey(module.getMaHp())) {
-                options.add(module);
-                labels.addElement(module.getMaHp() + " — " + module.getTenHp() + " (" + module.getTinChi() + " tín chỉ)");
-            }
-        }
-        if (options.isEmpty()) {
-            message("Các học phần trong chương trình đều đã có trong danh sách.", false);
-            return;
-        }
-        JList<String> list = new JList<>(labels);
-        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        list.setSelectedIndex(0);
-        JScrollPane scroll = new JScrollPane(list);
-        scroll.setPreferredSize(new java.awt.Dimension(440, Math.min(240, 40 + options.size() * 24)));
-        if (JOptionPane.showConfirmDialog(this, scroll, "Học phần thuộc chương trình",
-                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION && list.getSelectedIndex() >= 0) {
-            addToDraft(options.get(list.getSelectedIndex()));
+        try {
+            new FrmGoiYHocPhan(this, programName, loadedSemester,
+                    control.getSuggestions(student, loadedSemester), draft.keySet(), this::addToDraft).setVisible(true);
+        } catch (RuntimeException failure) {
+            message("Không tải được gợi ý học phần. Hãy thử lại.", true);
         }
     }
 

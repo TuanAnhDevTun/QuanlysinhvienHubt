@@ -102,19 +102,26 @@ public class DieuKhienDaoTao {
     }
 
     public List<?> courseDetails(String keyword, String faculty) {
+        return courseDetails(keyword, faculty, null);
+    }
+
+    public List<?> courseDetails(String keyword, String faculty, Integer program) {
         Session session = TienIchHibernate.getSessionFactory().openSession();
         try {
             return session.createSQLQuery("SELECT h.ma_hp, h.ten_hp, k.ten_khoa, h.thoi_luong, h.tinchi, "
                     + "h.tinchi_hocphi, h.trong_so, h.ma_khoa FROM dbo.HocPhan h "
                     + "LEFT JOIN dbo.KhoaVien k ON k.ma_khoa = h.ma_khoa "
-                    + "WHERE (:faculty = '' OR h.ma_khoa = :faculty) AND "
+                    + "WHERE (:faculty = '' OR h.ma_khoa = :faculty) "
+                    + "AND (:program IS NULL OR EXISTS (SELECT 1 FROM dbo.HocPhanCTDT p "
+                    + "WHERE p.ma_hp = h.ma_hp AND p.ma_ctdt = :program)) AND "
                     + "(:keyword = '' OR CHARINDEX(:keyword, h.ma_hp) > 0 OR CHARINDEX(:keyword, h.ten_hp) > 0) "
                     + "ORDER BY h.ma_hp")
                     .addScalar("ma_hp", StringType.INSTANCE).addScalar("ten_hp", StringType.INSTANCE)
                     .addScalar("ten_khoa", StringType.INSTANCE).addScalar("thoi_luong", StringType.INSTANCE)
                     .addScalar("tinchi", IntegerType.INSTANCE).addScalar("tinchi_hocphi", DoubleType.INSTANCE)
                     .addScalar("trong_so", DoubleType.INSTANCE).addScalar("ma_khoa", StringType.INSTANCE)
-                    .setString("keyword", keyword).setString("faculty", faculty).list();
+                    .setString("keyword", keyword).setString("faculty", faculty)
+                    .setParameter("program", program, IntegerType.INSTANCE).list();
         } finally {
             session.close();
         }

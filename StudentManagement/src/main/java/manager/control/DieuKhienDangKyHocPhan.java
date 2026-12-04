@@ -2,8 +2,10 @@ package manager.control;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import manager.entity.DangKyHocPhan;
 import manager.util.TienIchHibernate;
@@ -13,6 +15,89 @@ import org.hibernate.type.IntegerType;
 import org.hibernate.type.StringType;
 
 public class DieuKhienDangKyHocPhan {
+    private static final String DIEM_DAT = "('A+','A','B+','B','C+','C','D+','D')";
+    private static final String CHUA_HOC_TRUOC =
+            "NOT EXISTS (SELECT 1 FROM dbo.BangdiemSV b WHERE b.mssv = :student AND b.ma_hp = r.ma_hpdk "
+            + "AND b.hoc_ky < :semester AND (r.loai_dk <> 't' OR b.diem_chu IN " + DIEM_DAT + "))";
+
+    public static final class GoiYHocPhan {
+        public final DangKyHocPhan hocPhan;
+        public final boolean daDat;
+        private final List<String> dieuKien = new ArrayList<>();
+        private final List<String> songHanh = new ArrayList<>();
+
+        GoiYHocPhan(DangKyHocPhan hocPhan, boolean daDat) {
+            this.hocPhan = hocPhan;
+            this.daDat = daDat;
+        }
+
+        public String dieuKienConThieu(Collection<String> banNhap) {
+            List<String> thieu = new ArrayList<>(dieuKien);
+            for (String ma : songHanh) {
+                if (!banNhap.contains(ma)) {
+                    thieu.add("Song hành: " + ma);
+                }
+            }
+            return String.join("; ", thieu);
+        }
+
+        public boolean coTheThem() {
+            return dieuKien.isEmpty();
+        }
+    }
+
+    public String getProgramLabel(String student) {
+        Session session = TienIchHibernate.getSessionFactory().openSession();
+        try {
+            return (String) session.createSQLQuery("SELECT CONCAT(p.ma_ctdt, N' — ', p.ten_ctdt) AS program "
+                    + "FROM dbo.SinhVien s JOIN dbo.ChuongTrinhDT p ON p.ma_ctdt = s.ma_ctdt WHERE s.mssv = :student")
+                    .addScalar("program", StringType.INSTANCE).setString("student", student).uniqueResult();
+        } finally {
+            session.close();
+        }
+    }
+
+    public List<GoiYHocPhan> getSuggestions(String student, String semester) {
+        List<DangKyHocPhan> modules = getAvailableModules(student);
+        Session session = TienIchHibernate.getSessionFactory().openSession();
+        try {
+            List<String> passed = session.createSQLQuery(
+                    "SELECT DISTINCT ma_hp FROM dbo.BangdiemSV WHERE mssv = :student "
+                    + "AND hoc_ky < :semester AND diem_chu IN " + DIEM_DAT)
+                    .addScalar("ma_hp", StringType.INSTANCE).setString("student", student)
+                    .setString("semester", semester).list();
+            Set<String> passedCodes = new LinkedHashSet<>(passed);
+            Map<String, GoiYHocPhan> suggestions = new LinkedHashMap<>();
+            for (DangKyHocPhan module : modules) {
+                suggestions.put(module.getMaHp(), new GoiYHocPhan(module, passedCodes.contains(module.getMaHp())));
+            }
+            List<Object[]> requirements = session.createSQLQuery(
+                    "SELECT r.ma_hp, r.ma_hpdk, r.loai_dk FROM dbo.SinhVien s "
+                    + "JOIN dbo.HocPhanCTDT p ON p.ma_ctdt = s.ma_ctdt "
+                    + "JOIN dbo.RangBuocHP r ON r.ma_hp = p.ma_hp "
+                    + "WHERE s.mssv = :student AND r.loai_dk IN ('h','t','s') AND " + CHUA_HOC_TRUOC
+                    + " ORDER BY r.ma_hp, r.ma_hpdk")
+                    .addScalar("ma_hp", StringType.INSTANCE).addScalar("ma_hpdk", StringType.INSTANCE)
+                    .addScalar("loai_dk", StringType.INSTANCE).setString("student", student)
+                    .setString("semester", semester).list();
+            for (Object[] row : requirements) {
+                GoiYHocPhan suggestion = suggestions.get(row[0]);
+                if (suggestion == null) {
+                    continue;
+                }
+                String required = (String) row[1];
+                if ("s".equals(row[2])) {
+                    suggestion.songHanh.add(required);
+                } else {
+                    suggestion.dieuKien.add(("t".equals(row[2]) ? "Tiên quyết: " : "Học trước: ") + required);
+                }
+            }
+            return new ArrayList<>(suggestions.values());
+        } finally {
+            session.close();
+        }
+    }
+
     public List<String> getSemesterList() {
         Session session = TienIchHibernate.getSessionFactory().openSession();
         try {
@@ -112,8 +197,7 @@ public class DieuKhienDangKyHocPhan {
                     + "+ r.ma_hpdk AS requirement "
                     + "FROM dbo.DangKyHP d JOIN dbo.RangBuocHP r ON r.ma_hp = d.ma_hp "
                     + "WHERE d.mssv = :student AND d.hoc_ky = :semester AND r.loai_dk IN ('h','t','s') "
-                    + "AND NOT EXISTS (SELECT 1 FROM dbo.BangdiemSV b WHERE b.mssv = d.mssv AND b.ma_hp = r.ma_hpdk "
-                    + "AND b.hoc_ky < d.hoc_ky AND (r.loai_dk <> 't' OR b.diem_chu IN ('A+','A','B+','B','C+','C','D+','D'))) "
+                    + "AND " + CHUA_HOC_TRUOC + " "
                     + "AND NOT (r.loai_dk = 's' AND EXISTS (SELECT 1 FROM dbo.DangKyHP p WHERE p.mssv = d.mssv "
                     + "AND p.hoc_ky = d.hoc_ky AND p.ma_hp = r.ma_hpdk)) ORDER BY r.ma_hp, r.ma_hpdk")
                     .addScalar("requirement", StringType.INSTANCE).setString("student", student)

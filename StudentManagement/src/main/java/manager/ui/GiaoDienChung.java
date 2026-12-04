@@ -163,6 +163,7 @@ public final class GiaoDienChung {
     }
 
     public static void styleTable(JTable table, JScrollPane scroll) {
+        SaoChepBang.caiDat(table);
         JTableHeader header = table.getTableHeader();
         header.setOpaque(true);
         header.setBackground(TABLE_HEADER_BG);

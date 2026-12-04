@@ -37,3 +37,9 @@ Giảng viên, sinh viên và quản trị viên đổi mật khẩu bằng **Đ
 Sau khi chạy `Database/CoSoDuLieu.sql`, chạy [DuLieuMau.sql](Database/DuLieuMau.sql) để thêm 2 khoa, 2 lớp sinh viên, 4 học phần, 6 sinh viên và 12 kết quả qua hai học kỳ. Các dòng gồm môn đạt, môn trượt và môn còn thiếu điểm. Chạy lại tệp giữ nguyên dữ liệu đã thêm hoặc chỉnh sửa.
 
 Đăng nhập bằng mã sinh viên `26091001` đến `26091006`, hoặc tài khoản giảng viên `gvhubtmau`. Mật khẩu ban đầu là `HubtDemo2026!`. Kết quả truy vấn cuối tệp cho biết mã sinh viên, mã lớp học phần và từng điểm mẫu.
+
+## Gợi ý học phần và sao chép bảng
+
+- Trong **Đăng ký học phần**, chọn học kỳ rồi bấm **Chọn học phần**. Tìm theo mã hoặc tên có dấu hay không dấu. Bảng ưu tiên môn thuộc chương trình chưa đạt và đủ điều kiện đã khai báo. Cột cuối cho biết môn tiên quyết, học trước hoặc song hành còn thiếu. Chọn **Thêm vào đăng ký**, sau đó bấm **Lưu đăng ký** ở màn hình chính.
+- Trong **Quản lý môn học**, lọc theo khoa hoặc theo chương trình đào tạo để xem các mã học phần tương ứng.
+- Chọn ô rồi bấm **Ctrl+C**, hoặc nhấp đúp vào ô chỉ đọc để sao chép giá trị. Nhấp phải để sao chép ô, dòng hoặc toàn bộ bảng đang xem. Dòng và bảng được phân cột bằng tab để dán vào bảng tính.
