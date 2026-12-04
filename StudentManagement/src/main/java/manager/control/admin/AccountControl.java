@@ -21,6 +21,66 @@ import org.hibernate.type.StringType;
  * @author Dell
  */
 public class AccountControl {
+    public List<?> searchAccounts(String keyword) {
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        try {
+            return session.createSQLQuery("SELECT user_name, permission FROM dbo.Users "
+                    + "WHERE :keyword = '' OR CHARINDEX(:keyword, user_name) > 0 ORDER BY user_name")
+                    .addScalar("user_name", StringType.INSTANCE)
+                    .addScalar("permission", StringType.INSTANCE)
+                    .setString("keyword", keyword).list();
+        } finally {
+            session.close();
+        }
+    }
+
+    public void createAccounts(List<String> names, String role, String passwordHash) {
+        writeAccounts("INSERT dbo.Users (user_name, permission, pass_word) VALUES (:name, :role, :password)",
+                names, role, passwordHash);
+    }
+
+    public void resetPassword(String name, String passwordHash) {
+        writeAccounts("UPDATE dbo.Users SET pass_word = :password WHERE user_name = :name",
+                java.util.Collections.singletonList(name), null, passwordHash);
+    }
+
+    public void deleteAccount(String name, String administrator) {
+        if (name.equalsIgnoreCase(administrator)) {
+            throw new IllegalArgumentException("Không thể xóa tài khoản đang đăng nhập.");
+        }
+        writeAccounts("DELETE FROM dbo.Users WHERE user_name = :name",
+                java.util.Collections.singletonList(name), null, null);
+    }
+
+    private void writeAccounts(String sql, List<String> names, String role, String passwordHash) {
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        Transaction transaction = null;
+        try {
+            transaction = session.beginTransaction();
+            for (String name : names) {
+                SQLQuery query = session.createSQLQuery(sql);
+                query.setString("name", name);
+                if (role != null) {
+                    query.setString("role", role);
+                }
+                if (passwordHash != null) {
+                    query.setString("password", passwordHash);
+                }
+                if (query.executeUpdate() != 1) {
+                    throw new IllegalStateException("Tài khoản không còn tồn tại.");
+                }
+            }
+            transaction.commit();
+        } catch (RuntimeException failure) {
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+            throw failure;
+        } finally {
+            session.close();
+        }
+    }
+
     public Account findAccount(String userName) {
         Session session = HibernateUtil.getSessionFactory().openSession();
         Transaction tx = null;

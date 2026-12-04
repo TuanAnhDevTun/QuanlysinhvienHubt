@@ -9,11 +9,10 @@ import java.util.List;
 import manager.entity.AcademicTranscriptEntity;
 import manager.entity.StudyResultEntity;
 import manager.util.HibernateUtil;
-import org.hibernate.HibernateException;
-import org.hibernate.SQLQuery;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.type.FloatType;
+import org.hibernate.type.StringType;
 
 /**
  *
@@ -26,25 +25,18 @@ public class AcademicTranscriptControl {
 
     public List<AcademicTranscriptEntity> getTranscriptByStudentCode(String mssv) {
         Session session = HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
         try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("SELECT * FROM BangdiemSV WHERE mssv=:mssv ORDER BY hoc_ky ASC")
+            return session.createSQLQuery(
+                    "SELECT d.mssv, d.ma_lop_dk, d.hoc_ky, d.diem_qt, d.diem_ck, d.diem_chu, "
+                    + "h.ten_hp, h.ma_hp, h.tinchi FROM dbo.DangKyLop d "
+                    + "JOIN dbo.LopDK l ON l.ma_lop_dk = d.ma_lop_dk "
+                    + "JOIN dbo.HocPhan h ON h.ma_hp = l.ma_hp "
+                    + "WHERE d.mssv = :mssv ORDER BY d.hoc_ky, h.ma_hp")
                     .addEntity(AcademicTranscriptEntity.class)
-                    .setString("mssv", mssv);
-            tx.commit();
-
-            return query.list();
-        } catch (HibernateException he) {
-            if (tx != null) {
-                tx.rollback();
-            }
-            he.printStackTrace();
+                    .setString("mssv", mssv).list();
         } finally {
             session.close();
         }
-        return null;
     }
 
     public List<AcademicTranscriptEntity> getTranscriptForTeacherSc(String mssv, String teacher) {
@@ -77,25 +69,13 @@ public class AcademicTranscriptControl {
 
     public List<StudyResultEntity> getStudyResult(String mssv) {
         Session session = HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
         try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("EXEC dbo.getKetQuaHocTap :mssv")
+            return session.createSQLQuery("EXEC dbo.getKetQuaHocTap :mssv")
                     .addEntity(StudyResultEntity.class)
-                    .setString("mssv", mssv);
-            tx.commit();
-
-            return query.list();
-        } catch (HibernateException he) {
-            if (tx != null) {
-                tx.rollback();
-            }
-            he.printStackTrace();
+                    .setString("mssv", mssv).list();
         } finally {
             session.close();
         }
-        return null;
     }
 
     public void updateTranscript(List<AcademicTranscriptEntity> rows, String teacher) {
@@ -105,7 +85,7 @@ public class AcademicTranscriptControl {
             tx = session.beginTransaction();
             for (AcademicTranscriptEntity row : rows) {
                 int updated = session.createSQLQuery(
-                        "UPDATE d SET diem_qt = :diemQt, diem_ck = :diemCk "
+                        "UPDATE d SET diem_qt = :diemQt, diem_ck = :diemCk, diem_chu = :grade "
                         + "FROM dbo.DangKyLop d WHERE d.mssv = :mssv AND d.ma_lop_dk = :classCode "
                         + "AND EXISTS (SELECT 1 FROM dbo.PhanQuyenLopDK p "
                         + "WHERE p.ma_lop_dk = d.ma_lop_dk AND p.ma_giaovien = :teacher)")
@@ -113,6 +93,7 @@ public class AcademicTranscriptControl {
                         .setInteger("classCode", Integer.parseInt(row.getMaLopDK()))
                         .setParameter("diemQt", row.getDiemQt(), FloatType.INSTANCE)
                         .setParameter("diemCk", row.getDiemCk(), FloatType.INSTANCE)
+                        .setParameter("grade", row.getDiemChu(), StringType.INSTANCE)
                         .setString("teacher", teacher)
                         .executeUpdate();
                 if (updated != 1) {

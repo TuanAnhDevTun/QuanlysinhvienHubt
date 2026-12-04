@@ -64,10 +64,9 @@ public class LoginControl {
             if (tx != null) {
                 tx.rollback();
             }
-            he.printStackTrace();
+            throw he;
         } finally {
             session.close();
         }
-        return null;
     }
 }

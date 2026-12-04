@@ -23,6 +23,10 @@ public class HubtDirectoryControl {
     }
 
     public List<?> findStudents(String keyword, String facultyCode) {
+        return findStudents(keyword, facultyCode, "", "");
+    }
+
+    public List<?> findStudents(String keyword, String facultyCode, String cohort, String classCode) {
         Session session = HibernateUtil.getSessionFactory().openSession();
         try {
             return session.createSQLQuery(
@@ -32,6 +36,8 @@ public class HubtDirectoryControl {
                     + "FROM dbo.SinhVien s JOIN dbo.LopSV l ON l.ma_lop = s.ma_lop "
                     + "JOIN dbo.KhoaVien k ON k.ma_khoa = l.ma_khoa "
                     + "WHERE (:faculty = '' OR k.ma_khoa = :faculty) "
+                    + "AND (:cohort = '' OR RIGHT(l.ma_lop, NULLIF(CHARINDEX('K', REVERSE(l.ma_lop)), 0) - 1) = :cohort) "
+                    + "AND (:classCode = '' OR l.ma_lop = :classCode) "
                     + "AND (:keyword = '' OR CHARINDEX(:keyword, s.mssv) > 0 "
                     + "OR CHARINDEX(:keyword, CONCAT(s.ho, N' ', COALESCE(s.dem + N' ', N''), s.ten)) > 0) "
                     + "ORDER BY s.ten, s.ho, s.mssv")
@@ -47,7 +53,23 @@ public class HubtDirectoryControl {
                     .addScalar("ma_lop", StringType.INSTANCE)
                     .addScalar("ma_ctdt", IntegerType.INSTANCE)
                     .setString("faculty", facultyCode)
+                    .setString("cohort", cohort)
+                    .setString("classCode", classCode)
                     .setString("keyword", keyword).list();
+        } finally {
+            session.close();
+        }
+    }
+
+    public List<?> findClasses(String facultyCode, String cohort) {
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        try {
+            return session.createSQLQuery("SELECT ma_lop, ten_lop FROM dbo.LopSV "
+                    + "WHERE (:faculty = '' OR ma_khoa = :faculty) "
+                    + "AND (:cohort = '' OR RIGHT(ma_lop, NULLIF(CHARINDEX('K', REVERSE(ma_lop)), 0) - 1) = :cohort) "
+                    + "ORDER BY ten_lop, ma_lop").addScalar("ma_lop", StringType.INSTANCE)
+                    .addScalar("ten_lop", StringType.INSTANCE).setString("faculty", facultyCode)
+                    .setString("cohort", cohort).list();
         } finally {
             session.close();
         }

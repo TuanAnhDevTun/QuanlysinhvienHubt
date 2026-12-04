@@ -15,9 +15,11 @@ Mật khẩu ban đầu của các tài khoản mẫu bên dưới là **`HubtDe
 
 | Tên đăng nhập | Vai trò | Thao tác thử |
 |---|---|---|
-| `adminhubt` | Quản trị viên | Mở **Đào tạo → Khoa và sinh viên**, thêm hoặc sửa khoa, thêm hoặc sửa hồ sơ, tìm theo mã/họ tên và lọc theo khoa, xem kết quả môn học. |
-| `gvhubt` | Giảng viên | Tra cứu điểm theo mã sinh viên `26090001` hoặc mã lớp học phần ở bảng kết quả sau khi chạy SQL. Sửa và lưu điểm quá trình, điểm thi trong lớp được phân công. |
+| `adminhubt` | Quản trị viên | Mở **Khoa và sinh viên**, thêm hoặc sửa khoa, thêm hoặc sửa hồ sơ, tìm theo mã/họ tên và lọc theo khoa, xem kết quả môn học. |
+| `gvhubt` | Giảng viên | Tra cứu điểm theo mã sinh viên `26090001` hoặc mã lớp học phần ở bảng kết quả sau khi chạy SQL. Sửa và lưu điểm quá trình, điểm thi và điểm chữ trong lớp được phân công. |
 | `26090001` | Sinh viên | Xem kết quả hai học phần và tra cứu sinh viên. |
 | `26090002` | Sinh viên | Xem kết quả Nguyên lý kế toán và thử bộ lọc khoa khác. |
 
-Khi thêm hồ sơ, quản trị viên tạo tài khoản sinh viên trước bằng cùng mã sinh viên (8 chữ số). Có thể dùng lớp mẫu `HUBT-IT-K26` hoặc `HUBT-KT-K26` và chương trình đào tạo `260901`. Điểm chữ, GPA và CPA được hiển thị theo dữ liệu trong SQL Server. Lưu điểm quá trình hoặc điểm thi không tự tính lại các chỉ số này.
+Khi thêm hồ sơ, quản trị viên tạo tài khoản sinh viên trước bằng cùng mã sinh viên (8 chữ số). Có thể dùng lớp mẫu `HUBT-IT-K26` hoặc `HUBT-KT-K26` và chương trình đào tạo `260901`. Giảng viên chốt điểm chữ trong bảng. GPA tính theo điểm chữ và tín chỉ của học kỳ, CPA dùng điểm chữ cao nhất của mỗi học phần đến học kỳ đó. Thang điểm mặc định của dự án là A+/A = 4, B+ = 3,5, B = 3, C+ = 2,5, C = 2, D+ = 1,5, D = 1 và F = 0. Điểm I, R và kết quả chưa có điểm chữ không tham gia tính GPA. Nếu chưa có điểm chữ quy đổi, báo cáo dùng GPA/CPA đã lưu nếu có.
+
+Giảng viên, sinh viên và quản trị viên đổi mật khẩu bằng **Đổi mật khẩu**. Sinh viên lưu, thay đổi hoặc bỏ học phần tại **Đăng ký học phần**. Quản trị viên tạo tài khoản lẻ hoặc theo dải mã, đặt lại mật khẩu và xóa tài khoản trong **Quản lý tài khoản**.

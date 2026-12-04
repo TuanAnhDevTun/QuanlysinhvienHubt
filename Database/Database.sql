@@ -597,90 +597,66 @@ GO
 IF OBJECT_ID(N'dbo.getKetQuaHocTap', N'P') IS NULL
     EXEC(N'CREATE PROCEDURE dbo.getKetQuaHocTap AS RETURN;');
 GO
-ALTER PROCEDURE [dbo].[getKetQuaHocTap]
-	@mssv varchar(50)
+ALTER PROCEDURE dbo.getKetQuaHocTap @mssv varchar(50)
 AS
 BEGIN
-	SET NOCOUNT ON;
-	DECLARE @BangDiemSinhVien table
-	(ma_lop_dk int, hoc_ky varchar(8), diem_qt float, diem_ck float, diem_chu varchar(2), ma_hp varchar(20), tinchi int);
-	
-	INSERT INTO @BangDiemSinhVien(ma_lop_dk, hoc_ky, diem_qt, diem_ck, diem_chu, ma_hp, tinchi) 
-	SELECT ma_lop_dk, hoc_ky, diem_qt, diem_ck, diem_chu, ma_hp, tinchi 
-	FROM BangdiemSV WHERE mssv=@mssv;
-	
-	DECLARE @KetQuaHocTap table
-	(hoc_ky varchar(8), gpa float, cpa float, tc_qua int, tc_tich_luy int, tc_no_dk int, tc_dk int, thieu_diem varchar(255), trinh_do nvarchar(255));
+    SET NOCOUNT ON;
 
-	INSERT INTO @KetQuaHocTap(hoc_ky, gpa, cpa) SELECT hoc_ky, gpa, cpa FROM KetQuaHT WHERE mssv=@mssv;
-
-	DECLARE curHocKy CURSOR
-	FOR SELECT DISTINCT hoc_ky FROM KetQuaHT WHERE mssv=@mssv;
-
-	OPEN curHocKy;
-	DECLARE @hocKy varchar(8);
-	DECLARE @tinChiTichLuy int;
-	DECLARE @tinChiQua int;
-	DECLARE @tinChiDK int;
-	DECLARE @thieuDiem varchar(255);
-
-	WHILE(0 = 0)
-	BEGIN
-		SET @thieuDiem = '';
-		FETCH NEXT FROM curHocKy into @hocKy;
-		IF(@@FETCH_STATUS <> 0) break;
-
-		SELECT @tinChiTichLuy = COALESCE(SUM(tinchi), 0) FROM HocPhan WHERE ma_hp IN 
-		(
-			SELECT DISTINCT ma_hp FROM @BangDiemSinhVien
-			WHERE diem_chu IN ('A', 'A+','B', 'B+', 'C', 'C+', 'D', 'D+') AND hoc_ky <= @hocKy
-		);
-
-		UPDATE @KetQuaHocTap SET tc_tich_luy = @tinChiTichLuy WHERE hoc_ky = @hocKy;
-		
-		SELECT @tinChiDK = COALESCE(SUM(tinchi), 0) FROM HocPhan WHERE ma_hp IN
-		(
-			SELECT DISTINCT HocPhan.ma_hp
-			FROM DangKyLop 
-				INNER JOIN LopDK ON DangKyLop.ma_lop_dk = LopDK.ma_lop_dk
-				INNER JOIN HocPhan ON LopDK.ma_hp = HocPhan.ma_hp
-			WHERE mssv = @mssv AND hoc_ky <= @hocKy
-		);
-
-		UPDATE @KetQuaHocTap SET tc_dk = @tinChiDK WHERE hoc_ky = @hocKy;
-		UPDATE @KetQuaHocTap SET tc_no_dk = @tinChiDK - @tinChiTichLuy WHERE hoc_ky = @hocKy;
-
-		SELECT @tinChiQua = COALESCE(SUM(tinchi), 0) FROM @BangDiemSinhVien
-		WHERE diem_chu IN ('A', 'A+','B', 'B+', 'C', 'C+', 'D', 'D+') AND hoc_ky = @hocKy;
-
-		UPDATE @KetQuaHocTap SET tc_qua = @tinChiQua WHERE hoc_ky = @hocKy;
-		SELECT @thieuDiem = CONCAT(@thieuDiem, ma_hp, ';') FROM
-		(
-			SELECT ma_hp FROM DangKyLop INNER JOIN LopDK ON DangKyLop.ma_lop_dk = LopDK.ma_lop_dk
-			WHERE mssv = @mssv AND hoc_ky <= @hocKy
-			EXCEPT
-			SELECT ma_hp FROM @BangDiemSinhVien 
-			WHERE hoc_ky <= @hocKy
-		) table1;
-
-		UPDATE @KetQuaHocTap SET thieu_diem = @thieuDiem WHERE hoc_ky = @hocKy;
-
-		UPDATE @KetQuaHocTap SET trinh_do = 
-		(
-			CASE 
-				WHEN @tinChiTichLuy < 32 THEN N'Năm thứ nhất'
-				WHEN @tinChiTichLuy < 64 THEN N'Năm thứ hai'
-				WHEN @tinChiTichLuy < 96 THEN N'Năm thứ ba'
-				WHEN @tinChiTichLuy < 128 THEN N'Năm thứ tư'
-				ELSE N'Năm thứ năm'
-			END
-		) WHERE hoc_ky = @hocKy;
-	END
-
-	CLOSE curHocKy;
-	DEALLOCATE curHocKy;
-	SELECT * FROM @KetQuaHocTap ORDER BY hoc_ky;
-END
+    ;WITH Attempts AS (
+        SELECT d.hoc_ky, l.ma_hp, CONVERT(int, h.tinchi) AS credits, d.diem_chu,
+               CONVERT(decimal(4, 2), CASE d.diem_chu
+                   WHEN 'A+' THEN 4 WHEN 'A' THEN 4 WHEN 'B+' THEN 3.5 WHEN 'B' THEN 3
+                   WHEN 'C+' THEN 2.5 WHEN 'C' THEN 2 WHEN 'D+' THEN 1.5 WHEN 'D' THEN 1 WHEN 'F' THEN 0
+               END) AS grade_points
+        FROM dbo.DangKyLop d
+        JOIN dbo.LopDK l ON l.ma_lop_dk = d.ma_lop_dk
+        JOIN dbo.HocPhan h ON h.ma_hp = l.ma_hp
+        WHERE d.mssv = @mssv
+    ), Terms AS (
+        SELECT hoc_ky FROM Attempts
+        UNION
+        SELECT hoc_ky FROM dbo.KetQuaHT WHERE mssv = @mssv
+    )
+    SELECT t.hoc_ky,
+           CONVERT(float, ROUND(COALESCE(termResult.gpa, k.gpa, 0), 2)) AS gpa,
+           CONVERT(float, ROUND(COALESCE(cumulative.cpa, k.cpa, 0), 2)) AS cpa,
+           COALESCE(termResult.passed, 0) AS tc_qua,
+           COALESCE(cumulative.passed, 0) AS tc_tich_luy,
+           COALESCE(cumulative.registered, 0) - COALESCE(cumulative.passed, 0) AS tc_no_dk,
+           COALESCE(cumulative.registered, 0) AS tc_dk,
+           LEFT(COALESCE(pending.codes, ''), 255) AS thieu_diem,
+           CASE WHEN COALESCE(cumulative.passed, 0) < 32 THEN N'Năm thứ nhất'
+                WHEN cumulative.passed < 64 THEN N'Năm thứ hai'
+                WHEN cumulative.passed < 96 THEN N'Năm thứ ba'
+                WHEN cumulative.passed < 128 THEN N'Năm thứ tư'
+                ELSE N'Năm thứ năm' END AS trinh_do
+    FROM Terms t
+    LEFT JOIN dbo.KetQuaHT k ON k.mssv = @mssv AND k.hoc_ky = t.hoc_ky
+    OUTER APPLY (
+        SELECT SUM(grade_points * credits) /
+                   NULLIF(SUM(CASE WHEN grade_points IS NOT NULL THEN credits ELSE 0 END), 0) AS gpa,
+               SUM(CASE WHEN grade_points > 0 THEN credits ELSE 0 END) AS passed
+        FROM Attempts WHERE hoc_ky = t.hoc_ky
+    ) termResult
+    OUTER APPLY (
+        SELECT SUM(best * credits) /
+                   NULLIF(SUM(CASE WHEN best IS NOT NULL THEN credits ELSE 0 END), 0) AS cpa,
+               SUM(CASE WHEN best > 0 THEN credits ELSE 0 END) AS passed,
+               SUM(credits) AS registered
+        FROM (
+            SELECT ma_hp, MAX(credits) AS credits, MAX(grade_points) AS best
+            FROM Attempts WHERE hoc_ky <= t.hoc_ky GROUP BY ma_hp
+        ) bestResults
+    ) cumulative
+    OUTER APPLY (
+        SELECT STUFF((
+            SELECT DISTINCT '; ' + a.ma_hp FROM Attempts a
+            WHERE a.hoc_ky = t.hoc_ky AND (a.diem_chu IS NULL OR a.diem_chu = 'I')
+            FOR XML PATH(''), TYPE
+        ).value('.', 'varchar(max)'), 1, 2, '') AS codes
+    ) pending
+    ORDER BY t.hoc_ky;
+END;
 GO
 
 IF OBJECT_ID(N'dbo.getThongTinSv', N'P') IS NULL

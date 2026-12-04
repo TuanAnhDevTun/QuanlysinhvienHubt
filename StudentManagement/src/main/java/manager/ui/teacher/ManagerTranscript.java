@@ -1,361 +1,160 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package manager.ui.teacher;
 
-import java.awt.Color;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Vector;
-import javax.swing.BorderFactory;
-import javax.swing.border.Border;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.JTableHeader;
 import manager.control.AcademicTranscriptControl;
 import manager.entity.AcademicTranscriptEntity;
+import manager.ui.HubtWindow;
 import manager.ui.UITheme;
 
-/**
- *
- * @author Dell
- */
-public class ManagerTranscript extends javax.swing.JPanel {
-    private String teacher;
-    private AcademicTranscriptControl academicTranscriptControl;
-
-    /**
-     * Creates new form ManagerTranscript
-     */
-    public ManagerTranscript() {
-        academicTranscriptControl = new AcademicTranscriptControl();
-        initComponents();
-        applyModernStyle();
-        initTranscriptTable();
-    }
-
-    private void applyModernStyle() {
-        setBackground(UITheme.PAGE_BG);
-        headerPanel.setBackground(UITheme.PRIMARY);
-        jLabel1.setFont(UITheme.FONT_TITLE);
-        jPanel2.setBackground(Color.WHITE);
-
-        classCodeLabel.setFont(UITheme.FONT_LABEL);
-        classCodeLabel.setForeground(UITheme.TEXT_PRIMARY);
-        studentCodeLabel.setFont(UITheme.FONT_LABEL);
-        studentCodeLabel.setForeground(UITheme.TEXT_PRIMARY);
-        statusLabel.setFont(UITheme.FONT_BODY);
-
-        UITheme.styleField(classCodeTextField);
-        UITheme.styleField(studentCodeTextField);
-        UITheme.styleActionLabel(updateButton, UITheme.PRIMARY, UITheme.PRIMARY_HOVER);
-    }
-
-    public void initTranscriptTable() {
-        UITheme.styleTable(transcriptTable, transcriptScroll);
-    }
-
-    private void displayTrancript(List<AcademicTranscriptEntity> resultList) {
-        Vector<String> tableHeaders = new Vector<String>();
-        Vector tableData = new Vector();
-        tableHeaders.add("Học kỳ");
-        tableHeaders.add("Mã HP");
-        tableHeaders.add("Tên HP");
-        tableHeaders.add("TC");
-        tableHeaders.add("Lớp học");
-        tableHeaders.add("Mssv");
-        tableHeaders.add("Điểm QT");
-        tableHeaders.add("Điểm thi");
-        tableHeaders.add("Điểm chữ");
-
-        for (int i = 0; i < resultList.size(); i++) {
-            AcademicTranscriptEntity student = (AcademicTranscriptEntity) resultList.get(i);
-            Vector<Object> oneRow = new Vector<Object>();
-            oneRow.add(student.getHocKy());
-            oneRow.add(student.getMaHp());
-            oneRow.add(student.getTenHp());
-            oneRow.add(student.getTc());
-            oneRow.add(student.getMaLopDK());
-            oneRow.add(student.getMssv());
-            oneRow.add(student.getDiemQt());
-            oneRow.add(student.getDiemCk());
-            oneRow.add(student.getDiemChu());
-            tableData.add(oneRow);
+public class ManagerTranscript extends JPanel implements HubtWindow.UnsavedChanges {
+    private static final String[] GRADES = {"", "A+", "A", "B+", "B", "C+", "C", "D+", "D", "F", "I", "R"};
+    private final AcademicTranscriptControl control = new AcademicTranscriptControl();
+    private final JComboBox<String> filter = new JComboBox<>(new String[]{"Mã sinh viên", "Mã lớp học phần"});
+    private final JTextField keyword = new JTextField(18);
+    private final JLabel status = new JLabel(" ");
+    private final DefaultTableModel rows = new DefaultTableModel(
+            new String[]{"Học kỳ", "Mã SV", "Lớp HP", "Mã HP", "Tên học phần", "Điểm QT", "Điểm thi", "Điểm chữ"}, 0) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return column >= 5;
         }
-        transcriptTable.setModel(new DefaultTableModel(tableData, tableHeaders) {
-            Class[] types = new Class[]{
-                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Integer.class, java.lang.String.class, java.lang.String.class, java.lang.Float.class, java.lang.Float.class, java.lang.String.class
-            };
-            boolean[] canEdit = new boolean[]{
-                false, false, false, false, false, false, true, true, false
-            };
+    };
+    private final JTable table = new JTable(rows);
+    private final List<AcademicTranscriptEntity> loaded = new ArrayList<>();
+    private final JButton save = HubtWindow.button("Lưu điểm", this::save);
+    private final String teacher;
+    private boolean dirty;
 
-            public Class getColumnClass(int columnIndex) {
-                return types[columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit[columnIndex];
-            }
-        });
-    }
-    
-    void setTeacher(String teacher) {
+    public ManagerTranscript(String teacher) {
+        super(new BorderLayout(0, 12));
         this.teacher = teacher;
-    }
-
-    public void reset() {
-        statusLabel.setText(null);
-    }
-
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
-    private void initComponents() {
-
-        headerPanel = new javax.swing.JPanel();
-        jLabel1 = new javax.swing.JLabel();
-        jPanel2 = new javax.swing.JPanel();
-        classCodeLabel = new javax.swing.JLabel();
-        classCodeTextField = new javax.swing.JTextField();
-        studentCodeLabel = new javax.swing.JLabel();
-        studentCodeTextField = new javax.swing.JTextField();
-        updateButton = new manager.ui.ButtonLabel(new java.awt.Color(85,55,118), null);
-        statusLabel = new javax.swing.JLabel();
-        transcriptScroll = new javax.swing.JScrollPane();
-        transcriptTable = new javax.swing.JTable();
-
-        setPreferredSize(new java.awt.Dimension(1020, 565));
-
-        headerPanel.setBackground(new java.awt.Color(110, 89, 222));
-        headerPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.CENTER, 5, 13));
-
-        jLabel1.setFont(new java.awt.Font("SansSerif", 1, 24)); // NOI18N
-        jLabel1.setForeground(new java.awt.Color(255, 255, 255));
-        jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel1.setText("Nhập điểm");
-        headerPanel.add(jLabel1);
-
-        jPanel2.setBackground(new java.awt.Color(255, 255, 255));
-
-        classCodeLabel.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        classCodeLabel.setForeground(new java.awt.Color(54, 33, 89));
-        classCodeLabel.setText("Mã lớp:");
-
-        classCodeTextField.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        classCodeTextField.setForeground(new java.awt.Color(54, 33, 89));
-        classCodeTextField.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                classCodeTextFieldActionPerformed(evt);
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        toolbar.add(filter);
+        toolbar.add(keyword);
+        toolbar.add(HubtWindow.button("Tra cứu", this::search));
+        toolbar.add(save);
+        keyword.addActionListener(event -> search());
+        JScrollPane scroll = new JScrollPane(table);
+        UITheme.styleTable(table, scroll);
+        table.getColumnModel().getColumn(4).setPreferredWidth(240);
+        table.getColumnModel().getColumn(7).setCellEditor(new DefaultCellEditor(new JComboBox<>(GRADES)));
+        rows.addTableModelListener(event -> {
+            if (event.getType() == javax.swing.event.TableModelEvent.UPDATE && event.getColumn() >= 5) {
+                dirty = true;
             }
         });
-
-        studentCodeLabel.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        studentCodeLabel.setForeground(new java.awt.Color(54, 33, 89));
-        studentCodeLabel.setText("Mã sinh viên:");
-
-        studentCodeTextField.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        studentCodeTextField.setForeground(new java.awt.Color(54, 33, 89));
-        studentCodeTextField.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                studentCodeTextFieldActionPerformed(evt);
-            }
-        });
-
-        updateButton.setBackground(new java.awt.Color(64, 43, 100));
-        updateButton.setForeground(new java.awt.Color(255, 255, 255));
-        updateButton.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        updateButton.setText("Cập nhật điểm");
-        updateButton.setFont(new java.awt.Font("SansSerif", 1, 12)); // NOI18N
-        updateButton.setOpaque(true);
-        updateButton.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mousePressed(java.awt.event.MouseEvent evt) {
-                updateButtonMousePressed(evt);
-            }
-        });
-
-        statusLabel.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        statusLabel.setForeground(new java.awt.Color(54, 33, 89));
-
-        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
-        jPanel2.setLayout(jPanel2Layout);
-        jPanel2Layout.setHorizontalGroup(
-            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel2Layout.createSequentialGroup()
-                .addGap(32, 32, 32)
-                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(classCodeLabel)
-                    .addComponent(studentCodeLabel))
-                .addGap(37, 37, 37)
-                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(classCodeTextField)
-                    .addComponent(studentCodeTextField, javax.swing.GroupLayout.PREFERRED_SIZE, 185, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(136, 136, 136)
-                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(updateButton, javax.swing.GroupLayout.PREFERRED_SIZE, 92, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(statusLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 287, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-        );
-        jPanel2Layout.setVerticalGroup(
-            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel2Layout.createSequentialGroup()
-                .addContainerGap(23, Short.MAX_VALUE)
-                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(classCodeLabel)
-                    .addComponent(classCodeTextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(updateButton, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(25, 25, 25)
-                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(studentCodeLabel)
-                        .addComponent(studentCodeTextField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addComponent(statusLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 24, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(20, 20, 20))
-        );
-
-        transcriptTable.setAutoCreateRowSorter(true);
-        transcriptTable.setFont(new java.awt.Font("SansSerif", 0, 12)); // NOI18N
-        transcriptTable.setForeground(new java.awt.Color(54, 33, 89));
-        transcriptTable.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null, null, null}
-            },
-            new String [] {
-                "Học kỳ", "Mã HP", "Tên HP", "TC", "Lớp học", "Mssv", "Điểm QT", "Điểm thi", "Điểm chữ"
-            }
-        ) {
-            Class[] types = new Class [] {
-                java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.Integer.class, java.lang.String.class, java.lang.String.class, java.lang.Float.class, java.lang.Float.class, java.lang.String.class
-            };
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, true, true, false
-            };
-
-            public Class getColumnClass(int columnIndex) {
-                return types [columnIndex];
-            }
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        transcriptTable.setGridColor(new java.awt.Color(204, 204, 255));
-        transcriptScroll.setViewportView(transcriptTable);
-
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
-        this.setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(headerPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addComponent(transcriptScroll, javax.swing.GroupLayout.DEFAULT_SIZE, 1020, Short.MAX_VALUE)
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(headerPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, Short.MAX_VALUE)
-                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, 0)
-                .addComponent(transcriptScroll, javax.swing.GroupLayout.PREFERRED_SIZE, 393, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, Short.MAX_VALUE))
-        );
-    }// </editor-fold>//GEN-END:initComponents
-
-    private void classCodeTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_classCodeTextFieldActionPerformed
-        loadTranscript(true);
-    }//GEN-LAST:event_classCodeTextFieldActionPerformed
-
-    private void studentCodeTextFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_studentCodeTextFieldActionPerformed
-        loadTranscript(false);
-    }//GEN-LAST:event_studentCodeTextFieldActionPerformed
-
-    private void loadTranscript(boolean byClass) {
-        try {
-            List<AcademicTranscriptEntity> rows = byClass
-                    ? academicTranscriptControl.getTranscriptForTeacherCc(
-                            Integer.parseInt(classCodeTextField.getText().trim()), teacher)
-                    : academicTranscriptControl.getTranscriptForTeacherSc(
-                            studentCodeTextField.getText().trim(), teacher);
-            displayTrancript(rows);
-            statusLabel.setForeground(UITheme.TEXT_SECONDARY);
-            statusLabel.setText(rows.isEmpty() ? "Không tìm thấy kết quả trong lớp được phân công." : " ");
-        } catch (NumberFormatException exception) {
-            showSearchError("Mã lớp học phần phải là số nguyên.");
-        } catch (RuntimeException exception) {
-            showSearchError("Không tải được bảng điểm.");
-        }
+        save.setEnabled(false);
+        add(toolbar, BorderLayout.NORTH);
+        add(scroll, BorderLayout.CENTER);
+        add(status, BorderLayout.SOUTH);
     }
 
-    private void showSearchError(String message) {
-        displayTrancript(java.util.Collections.emptyList());
-        statusLabel.setForeground(UITheme.ERROR);
-        statusLabel.setText(message);
-    }
-
-    private void updateButtonMousePressed(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_updateButtonMousePressed
-        if (transcriptTable.isEditing() && !transcriptTable.getCellEditor().stopCellEditing()) {
+    private void search() {
+        if (!canLeave()) {
             return;
         }
-        if (transcriptTable.getRowCount() == 0) {
-            statusLabel.setForeground(UITheme.ERROR);
-            statusLabel.setText("Hãy tra cứu bảng điểm trước khi lưu.");
+        rows.setRowCount(0);
+        loaded.clear();
+        dirty = false;
+        save.setEnabled(false);
+        String value = keyword.getText().trim();
+        try {
+            List<AcademicTranscriptEntity> result;
+            if (filter.getSelectedIndex() == 0) {
+                if (!value.matches("[0-9]{8}")) {
+                    message("Mã sinh viên cần 8 chữ số.", true);
+                    return;
+                }
+                result = control.getTranscriptForTeacherSc(value, teacher);
+            } else {
+                result = control.getTranscriptForTeacherCc(Integer.parseInt(value), teacher);
+            }
+            loaded.addAll(result);
+            for (AcademicTranscriptEntity row : loaded) {
+                rows.addRow(new Object[]{row.getHocKy(), row.getMssv(), row.getMaLopDK(), row.getMaHp(),
+                    row.getTenHp(), row.getDiemQt(), row.getDiemCk(), row.getDiemChu()});
+            }
+            save.setEnabled(!loaded.isEmpty());
+            message(loaded.isEmpty() ? "Không có kết quả trong lớp được phân công."
+                    : loaded.size() + " kết quả. Chỉnh điểm trực tiếp trong bảng.", false);
+        } catch (NumberFormatException failure) {
+            message("Mã lớp học phần phải là số nguyên.", true);
+        } catch (RuntimeException failure) {
+            message("Không tải được bảng điểm.", true);
+        }
+    }
+
+    private void save() {
+        if (table.isEditing() && !table.getCellEditor().stopCellEditing()) {
             return;
         }
-
-        List<AcademicTranscriptEntity> rows = new ArrayList<>();
+        List<AcademicTranscriptEntity> changed = new ArrayList<>();
         try {
-            for (int index = 0; index < transcriptTable.getModel().getRowCount(); index++) {
-                javax.swing.table.TableModel model = transcriptTable.getModel();
-                AcademicTranscriptEntity row = new AcademicTranscriptEntity();
-                row.setMssv((String) model.getValueAt(index, 5));
-                row.setMaLopDK((String) model.getValueAt(index, 4));
-                row.setDiemQt(readScore(model.getValueAt(index, 6)));
-                row.setDiemCk(readScore(model.getValueAt(index, 7)));
-                rows.add(row);
+            for (int index = 0; index < loaded.size(); index++) {
+                AcademicTranscriptEntity initial = loaded.get(index);
+                Float progress = score(rows.getValueAt(index, 5));
+                Float exam = score(rows.getValueAt(index, 6));
+                Object letterCell = rows.getValueAt(index, 7);
+                String letter = letterCell == null || letterCell.toString().isEmpty() ? null : letterCell.toString();
+                if (!java.util.Objects.equals(progress, initial.getDiemQt())
+                        || !java.util.Objects.equals(exam, initial.getDiemCk())
+                        || !java.util.Objects.equals(letter, initial.getDiemChu())) {
+                    changed.add(new AcademicTranscriptEntity(initial.getMssv(), initial.getMaLopDK(),
+                            initial.getHocKy(), progress, exam, letter, initial.getTenHp(), initial.getMaHp(), initial.getTc()));
+                }
             }
-            academicTranscriptControl.updateTranscript(rows, teacher);
-            statusLabel.setForeground(UITheme.SUCCESS);
-            statusLabel.setText("Đã lưu điểm quá trình và điểm thi.");
-        } catch (IllegalArgumentException exception) {
-            statusLabel.setForeground(UITheme.ERROR);
-            statusLabel.setText("Điểm phải nằm trong khoảng từ 0 đến 10.");
-        } catch (RuntimeException exception) {
-            statusLabel.setForeground(UITheme.ERROR);
-            statusLabel.setText("Không lưu được điểm. Hãy kiểm tra lại phân công lớp.");
+            if (changed.isEmpty()) {
+                dirty = false;
+                message("Chưa có thay đổi để lưu.", false);
+                return;
+            }
+            control.updateTranscript(changed, teacher);
+            for (AcademicTranscriptEntity row : loaded) {
+                for (AcademicTranscriptEntity update : changed) {
+                    if (row.getMssv().equals(update.getMssv()) && row.getMaLopDK().equals(update.getMaLopDK())) {
+                        row.setDiemQt(update.getDiemQt());
+                        row.setDiemCk(update.getDiemCk());
+                        row.setDiemChu(update.getDiemChu());
+                        break;
+                    }
+                }
+            }
+            message("Đã lưu " + changed.size() + " kết quả.", false);
+            dirty = false;
+        } catch (IllegalArgumentException failure) {
+            message("Điểm thành phần phải là số từ 0 đến 10.", true);
+        } catch (RuntimeException failure) {
+            message("Không lưu được điểm. Hãy kiểm tra phân công và thử lại.", true);
         }
-    }//GEN-LAST:event_updateButtonMousePressed
+    }
 
-    private static Float readScore(Object value) {
-        if (value == null) {
+    @Override
+    public boolean canLeave() {
+        if (table.isEditing() && !table.getCellEditor().stopCellEditing()) {
+            return false;
+        }
+        return !dirty || JOptionPane.showConfirmDialog(this, "Bỏ thay đổi điểm chưa lưu?", "Quản lý điểm",
+                JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+    }
+
+    private static Float score(Object cell) {
+        if (cell == null || cell.toString().trim().isEmpty()) {
             return null;
         }
-        float score = Float.parseFloat(value.toString());
-        if (!Float.isFinite(score) || score < 0 || score > 10) {
-            throw new IllegalArgumentException("Điểm không hợp lệ.");
+        float value = Float.parseFloat(cell.toString().trim().replace(',', '.'));
+        if (!Float.isFinite(value) || value < 0 || value > 10) {
+            throw new IllegalArgumentException();
         }
-        return score;
+        return value;
     }
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JLabel classCodeLabel;
-    private javax.swing.JTextField classCodeTextField;
-    private javax.swing.JPanel headerPanel;
-    private javax.swing.JLabel jLabel1;
-    private javax.swing.JPanel jPanel2;
-    private javax.swing.JLabel statusLabel;
-    private javax.swing.JLabel studentCodeLabel;
-    private javax.swing.JTextField studentCodeTextField;
-    private javax.swing.JScrollPane transcriptScroll;
-    private javax.swing.JTable transcriptTable;
-    private manager.ui.ButtonLabel updateButton;
-    // End of variables declaration//GEN-END:variables
+    private void message(String message, boolean error) {
+        status.setForeground(error ? UITheme.ERROR : UITheme.TEXT_SECONDARY);
+        status.setText(message);
+    }
 }

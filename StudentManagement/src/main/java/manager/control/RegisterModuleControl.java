@@ -1,170 +1,127 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package manager.control;
 
-import java.util.Date;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import manager.entity.RegisterModuleEntity;
-import org.hibernate.HibernateException;
-import org.hibernate.SQLQuery;
+import manager.util.HibernateUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.type.IntegerType;
 import org.hibernate.type.StringType;
 
-/**
- *
- * @author Dell
- */
 public class RegisterModuleControl {
-
     public List<String> getSemesterList() {
-        Session session = manager.util.HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
+        Session session = HibernateUtil.getSessionFactory().openSession();
         try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("SELECT hoc_ky FROM HocKyMoDK");
-
-            tx.commit();
-            return query.list();
-        } catch (HibernateException he) {
-            if (tx != null) {
-                tx.rollback();
-            }
-            he.printStackTrace();
+            return session.createSQLQuery("SELECT hoc_ky FROM dbo.HocKyMoDK ORDER BY hoc_ky DESC")
+                    .addScalar("hoc_ky", StringType.INSTANCE).list();
         } finally {
             session.close();
         }
-        return null;
     }
 
     public List<RegisterModuleEntity> getRegisteredModule(String studentCode, String semester) {
-        Session session = manager.util.HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
+        Session session = HibernateUtil.getSessionFactory().openSession();
         try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("SELECT DangKyHP.*, ten_hp, tinchi FROM "
-                    + "DangKyHP JOIN HocPhan ON DangKyHP.ma_hp=HocPhan.ma_hp\n"
-                    + "WHERE mssv=:mssv AND hoc_ky=:hocKy")
-                    .addEntity(RegisterModuleEntity.class)
-                    .setString("hocKy", semester)
-                    .setString("mssv", studentCode);
-
-            tx.commit();
-
-            return query.list();
-        } catch (HibernateException he) {
-            if (tx != null) {
-                tx.rollback();
-            }
-            he.printStackTrace();
+            return session.createSQLQuery(
+                    "SELECT r.*, h.ten_hp, h.tinchi FROM dbo.DangKyHP r JOIN dbo.HocPhan h ON h.ma_hp = r.ma_hp "
+                    + "WHERE r.mssv = :student AND r.hoc_ky = :semester ORDER BY h.ma_hp")
+                    .addEntity(RegisterModuleEntity.class).setString("student", studentCode)
+                    .setString("semester", semester).list();
         } finally {
             session.close();
         }
-        return null;
     }
 
     public RegisterModuleEntity getModule(String moduleCode) {
-        Session session = manager.util.HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
+        Session session = HibernateUtil.getSessionFactory().openSession();
         try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("SELECT ten_hp, tinchi  FROM HocPhan WHERE ma_hp=:maHp")
-                    .addScalar("ten_hp", StringType.INSTANCE)
-                    .addScalar("tinchi", IntegerType.INSTANCE)
-                    .setString("maHp", moduleCode);
-
-            tx.commit();
-            if (query.list().size() > 0) {
-                RegisterModuleEntity module = new RegisterModuleEntity();
-                module.setMaHp(moduleCode);
-                module.setTenHp((String) ((Object[]) query.list().get(0))[0]);
-                module.setTinChi((int) ((Object[]) query.list().get(0))[1]);
-                module.setNgayDk(new Date());
-
-                return module;
+            Object[] row = (Object[]) session.createSQLQuery("SELECT ma_hp, ten_hp, tinchi FROM dbo.HocPhan WHERE ma_hp = :code")
+                    .addScalar("ma_hp", StringType.INSTANCE).addScalar("ten_hp", StringType.INSTANCE)
+                    .addScalar("tinchi", IntegerType.INSTANCE).setString("code", moduleCode).uniqueResult();
+            if (row == null) {
+                return null;
             }
-
-            return null;
-        } catch (HibernateException he) {
-            if (tx != null) {
-                tx.rollback();
-            }
-            he.printStackTrace();
-        } finally {
-            session.close();
-        }
-        return null;
-    }
-
-    public String checkModuleConstraint(String moduleCode, String studentCode) {
-        Session session = manager.util.HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
-        try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("EXEC [dbo].checkDkhp :moduleCode,:studentCode")
-                    .addScalar("retVal", StringType.INSTANCE)
-                    .setString("moduleCode", moduleCode)
-                    .setString("studentCode", studentCode);
-
-            tx.commit();
-            return (String) query.list().get(0);
-        } catch (HibernateException he) {
-            if (tx != null) {
-                tx.rollback();
-            }
-            he.printStackTrace();
-        } finally {
-            session.close();
-        }
-        return null;
-    }
-    
-    public void removeOldRegister(String studentCode, String semester) {
-        Session session = manager.util.HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
-        try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("DELETE FROM dbo.DangKyHP WHERE mssv=:mssv AND hoc_ky=:hocKy")
-                    .setString("mssv", studentCode)
-                    .setString("hocKy", semester);
-            query.executeUpdate();
-            tx.commit();
-        } catch (HibernateException he) {
-            if (tx != null) {
-                tx.rollback();
-            }
+            RegisterModuleEntity module = new RegisterModuleEntity();
+            module.setMaHp((String) row[0]);
+            module.setTenHp((String) row[1]);
+            module.setTinChi((Integer) row[2]);
+            return module;
         } finally {
             session.close();
         }
     }
 
-    public boolean registerModule(RegisterModuleEntity module) {
-        Session session = manager.util.HibernateUtil.getSessionFactory().openSession();
-        Transaction tx = null;
+    public void saveRegistration(String student, String semester, Collection<String> original, Collection<String> requested) {
+        Session session = HibernateUtil.getSessionFactory().openSession();
+        Transaction transaction = null;
         try {
-            tx = session.beginTransaction();
-            SQLQuery query;
-            query = (SQLQuery) session.createSQLQuery("INSERT INTO dbo.DangKyHP(mssv,ma_hp,hoc_ky,ngay_dk) VALUES(:mssv,:maHp,:hocKy,:ngayDk)")
-                    .setString("mssv", module.getMssv())
-                    .setString("maHp", module.getMaHp())
-                    .setString("hocKy", module.getHocKy())
-                    .setDate("ngayDk", module.getNgayDk());
-            query.executeUpdate();
-            tx.commit();
-        } catch (HibernateException he) {
-            return false;
+            transaction = session.beginTransaction();
+            if (session.createSQLQuery("SELECT mssv FROM dbo.SinhVien WITH (UPDLOCK, HOLDLOCK) WHERE mssv = :student")
+                    .addScalar("mssv", StringType.INSTANCE).setString("student", student).uniqueResult() == null) {
+                throw new IllegalArgumentException("Tài khoản chưa có hồ sơ sinh viên.");
+            }
+            if (session.createSQLQuery("SELECT hoc_ky FROM dbo.HocKyMoDK WITH (HOLDLOCK) WHERE hoc_ky = :semester")
+                    .addScalar("hoc_ky", StringType.INSTANCE).setString("semester", semester).uniqueResult() == null) {
+                throw new IllegalArgumentException("Học kỳ đã đóng đăng ký.");
+            }
+            List<String> saved = session.createSQLQuery(
+                    "SELECT ma_hp FROM dbo.DangKyHP WHERE mssv = :student AND hoc_ky = :semester")
+                    .addScalar("ma_hp", StringType.INSTANCE).setString("student", student)
+                    .setString("semester", semester).list();
+            Set<String> before = new LinkedHashSet<>(saved);
+            Set<String> after = new LinkedHashSet<>(requested);
+            if (!before.equals(new LinkedHashSet<>(original))) {
+                throw new IllegalArgumentException("Danh sách đã thay đổi. Tải lại trước khi lưu.");
+            }
+            for (String code : before) {
+                if (!after.contains(code)) {
+                    session.createSQLQuery("DELETE dbo.DangKyHP WHERE mssv = :student AND hoc_ky = :semester AND ma_hp = :code")
+                            .setString("student", student).setString("semester", semester).setString("code", code)
+                            .executeUpdate();
+                }
+            }
+            for (String code : after) {
+                if (!before.contains(code)) {
+                    Object eligible = session.createSQLQuery(
+                            "SELECT h.ma_hp FROM dbo.SinhVien s JOIN dbo.HocPhanCTDT h ON h.ma_ctdt = s.ma_ctdt "
+                            + "WHERE s.mssv = :student AND h.ma_hp = :code")
+                            .addScalar("ma_hp", StringType.INSTANCE).setString("student", student)
+                            .setString("code", code).uniqueResult();
+                    if (eligible == null) {
+                        throw new IllegalArgumentException(code + " không thuộc chương trình đào tạo.");
+                    }
+                    session.createSQLQuery(
+                            "INSERT dbo.DangKyHP (mssv, ma_hp, hoc_ky, ngay_dk) "
+                            + "VALUES (:student, :code, :semester, CONVERT(date, GETDATE()))")
+                            .setString("student", student).setString("semester", semester).setString("code", code)
+                            .executeUpdate();
+                }
+            }
+
+            String missing = (String) session.createSQLQuery(
+                    "SELECT TOP (1) r.ma_hp + ': ' + r.ma_hpdk AS requirement "
+                    + "FROM dbo.DangKyHP d JOIN dbo.RangBuocHP r ON r.ma_hp = d.ma_hp "
+                    + "WHERE d.mssv = :student AND d.hoc_ky = :semester AND r.loai_dk IN ('h','t','s') "
+                    + "AND NOT EXISTS (SELECT 1 FROM dbo.BangdiemSV b WHERE b.mssv = d.mssv AND b.ma_hp = r.ma_hpdk "
+                    + "AND b.hoc_ky < d.hoc_ky AND (r.loai_dk <> 't' OR b.diem_chu IN ('A+','A','B+','B','C+','C','D+','D'))) "
+                    + "AND NOT (r.loai_dk = 's' AND EXISTS (SELECT 1 FROM dbo.DangKyHP p WHERE p.mssv = d.mssv "
+                    + "AND p.hoc_ky = d.hoc_ky AND p.ma_hp = r.ma_hpdk)) ORDER BY r.ma_hp, r.ma_hpdk")
+                    .addScalar("requirement", StringType.INSTANCE).setString("student", student)
+                    .setString("semester", semester).uniqueResult();
+            if (missing != null) {
+                throw new IllegalArgumentException("Chưa thỏa điều kiện học phần " + missing + ".");
+            }
+            transaction.commit();
+        } catch (RuntimeException failure) {
+            if (transaction != null && transaction.isActive()) {
+                transaction.rollback();
+            }
+            throw failure;
         } finally {
             session.close();
         }
-        return true;
     }
 }

@@ -358,9 +358,9 @@ public class InformationPanel extends javax.swing.JPanel {
         }
         
         informationControl.setInfo(email, address, phoneNumber);
-        informationControl.update();
-        warningLabel.setForeground(UITheme.SUCCESS);
-        warningLabel.setText("Cập nhật thông tin thành công.");
+        boolean saved = informationControl.update();
+        warningLabel.setForeground(saved ? UITheme.SUCCESS : UITheme.ERROR);
+        warningLabel.setText(saved ? "Cập nhật thông tin thành công." : "Không lưu được thông tin liên hệ.");
     }//GEN-LAST:event_updateLabelMousePressed
 
 

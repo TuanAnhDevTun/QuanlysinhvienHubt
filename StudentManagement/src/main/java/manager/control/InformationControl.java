@@ -81,7 +81,7 @@ public class InformationControl {
         }
     }
     
-    public void update() {
+    public boolean update() {
         Session session = HibernateUtil.getSessionFactory().openSession();
         Transaction tx = null;
         try {
@@ -95,8 +95,9 @@ public class InformationControl {
                     .setString("so_dt", informationEntity.getSoDT())
                     .setString("mssv", mssv);
             
-            int executeUpdate = query.executeUpdate();
+            int affected = query.executeUpdate();
             tx.commit();
+            return affected == 1;
         } catch (HibernateException he) {
             if (tx != null) {
                 tx.rollback();
@@ -105,6 +106,7 @@ public class InformationControl {
         } finally {
             session.close();
         }
+        return false;
     }
     
     public boolean changePassword(String oldPass, String newPass) {

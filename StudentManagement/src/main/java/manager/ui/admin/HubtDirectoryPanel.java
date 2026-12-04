@@ -30,12 +30,25 @@ final class HubtDirectoryPanel extends JTabbedPane {
 
         JButton search = button("Tra cứu", this::search);
         keyword.addActionListener(event -> search());
-        JPanel studentBar = toolbar(new JLabel("Mã hoặc họ tên"), keyword, facultyFilter, search,
-                button("Thêm sinh viên", () -> editStudent(null)),
-                button("Sửa hồ sơ", () -> { Object[] row = selected(studentTable, students); if (row != null) editStudent(row); }),
-                button("Kết quả môn học", this::showResults));
+        JPanel studentBar = new JPanel(new GridLayout(2, 1));
+        studentBar.add(toolbar(new JLabel("Mã hoặc họ tên"), keyword, facultyFilter, search));
+        studentBar.add(toolbar(button("Thêm sinh viên", () -> editStudent(null)),
+                button("Sửa hồ sơ", this::editSelectedStudent),
+                button("Kết quả môn học", this::showResults)));
+        facultyFilter.addActionListener(event -> {
+            if (facultyFilter.getSelectedIndex() >= 0) {
+                search();
+            }
+        });
         addTab("Sinh viên", page(studentBar, studentTable));
         reload();
+    }
+
+    private void editSelectedStudent() {
+        Object[] row = selected(studentTable, students);
+        if (row != null) {
+            editStudent(row);
+        }
     }
 
     private void reload() {
