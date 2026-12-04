@@ -19,6 +19,9 @@ import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.RowSorter;
+import javax.swing.SortOrder;
+import javax.swing.SwingConstants;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -167,6 +170,35 @@ public final class UITheme {
         header.setFont(FONT_TABLE_HEADER);
         header.setPreferredSize(new Dimension(header.getPreferredSize().width, 36));
         header.setReorderingAllowed(false);
+        header.setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable source, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(source, value, false, false, row, column);
+                setOpaque(true);
+                setBackground(TABLE_HEADER_BG);
+                setForeground(Color.WHITE);
+                setFont(FONT_TABLE_HEADER);
+                setHorizontalAlignment(SwingConstants.LEADING);
+                setHorizontalTextPosition(SwingConstants.LEADING);
+                setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createMatteBorder(0, 0, 1, 1, GRID_LINE),
+                        BorderFactory.createEmptyBorder(0, 8, 0, 8)));
+                setToolTipText(value == null ? null : value.toString());
+                setIcon(null);
+                if (source.getRowSorter() != null && !source.getRowSorter().getSortKeys().isEmpty()) {
+                    RowSorter.SortKey key = source.getRowSorter().getSortKeys().get(0);
+                    if (key.getColumn() == source.convertColumnIndexToModel(column)) {
+                        if (key.getSortOrder() == SortOrder.ASCENDING) {
+                            setIcon(UIManager.getIcon("Table.ascendingSortIcon"));
+                        } else if (key.getSortOrder() == SortOrder.DESCENDING) {
+                            setIcon(UIManager.getIcon("Table.descendingSortIcon"));
+                        }
+                    }
+                }
+                return this;
+            }
+        });
 
         table.setFont(FONT_BODY);
         table.setForeground(TEXT_PRIMARY);
@@ -202,6 +234,13 @@ public final class UITheme {
         scroll.getViewport().setBackground(Color.WHITE);
         scroll.setViewportBorder(BorderFactory.createEmptyBorder());
         scroll.setBorder(BorderFactory.createLineBorder(GRID_LINE, 1));
+    }
+
+    public static void setReadableColumnWidths(JTable table, int... widths) {
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        for (int index = 0; index < widths.length; index++) {
+            table.getColumnModel().getColumn(index).setPreferredWidth(widths[index]);
+        }
     }
 
     public static void showHelpDialog(Component parent, String roleTitle, String guideText) {

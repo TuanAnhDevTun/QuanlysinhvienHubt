@@ -20,8 +20,8 @@ public class AcademicTranscriptPanel extends JPanel {
         super(new BorderLayout(0, 12));
         this.student = student;
         JTabbedPane views = new JTabbedPane();
-        views.addTab("Bảng điểm môn học", scroll(grades, 2));
-        views.addTab("Tổng hợp học kỳ", scroll(totals, 8));
+        views.addTab("Bảng điểm môn học", scroll(grades, 82, 98, 210, 72, 78, 96, 102, 82, 94, 82));
+        views.addTab("Tổng hợp học kỳ", scroll(totals, 82, 70, 70, 105, 86, 96, 115, 118, 170));
         JPanel toolbar = new JPanel(new BorderLayout(12, 0));
         toolbar.add(new JLabel("Mã sinh viên: " + student), BorderLayout.WEST);
         toolbar.add(HubtWindow.button("Làm mới", this::load), BorderLayout.EAST);
@@ -54,11 +54,11 @@ public class AcademicTranscriptPanel extends JPanel {
         }
     }
 
-    private static JScrollPane scroll(DefaultTableModel model, int wideColumn) {
+    private static JScrollPane scroll(DefaultTableModel model, int... widths) {
         JTable table = new JTable(model);
         JScrollPane scroll = new JScrollPane(table);
         UITheme.styleTable(table, scroll);
-        table.getColumnModel().getColumn(wideColumn).setPreferredWidth(190);
+        UITheme.setReadableColumnWidths(table, widths);
         return scroll;
     }
 

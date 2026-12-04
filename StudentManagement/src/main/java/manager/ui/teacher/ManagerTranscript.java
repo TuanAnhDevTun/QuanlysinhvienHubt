@@ -57,7 +57,7 @@ public class ManagerTranscript extends JPanel implements HubtWindow.UnsavedChang
         keyword.addActionListener(event -> search());
         JScrollPane scroll = new JScrollPane(table);
         UITheme.styleTable(table, scroll);
-        table.getColumnModel().getColumn(4).setPreferredWidth(240);
+        UITheme.setReadableColumnWidths(table, 82, 95, 78, 95, 220, 96, 102, 82, 94, 82);
         table.getColumnModel().getColumn(7).setCellEditor(new DefaultCellEditor(new JComboBox<>(GRADES)));
         table.setDefaultRenderer(Object.class, new javax.swing.table.DefaultTableCellRenderer() {
             @Override
@@ -69,6 +69,9 @@ public class ManagerTranscript extends JPanel implements HubtWindow.UnsavedChang
                 if (invalid) {
                     setBackground(new Color(254, 226, 226));
                     setForeground(UITheme.ERROR);
+                } else if (!selected) {
+                    setBackground(row % 2 == 0 ? Color.WHITE : UITheme.TABLE_ALT_ROW);
+                    setForeground(UITheme.TEXT_PRIMARY);
                 }
                 setToolTipText(invalid ? "Nhập số từ 0 đến 10. Có thể để trống nếu chưa có điểm." : null);
                 return this;

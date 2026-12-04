@@ -31,3 +31,9 @@ Giảng viên, sinh viên và quản trị viên đổi mật khẩu bằng **Đ
 - **Quản lý kết quả** tra cứu theo mã sinh viên, mã lớp hoặc mã học phần. Quản trị viên có thể tạo kết quả cho sinh viên theo lớp và học kỳ. Giảng viên chỉ xem, sửa các lớp được phân công.
 - **Bảng điểm** tách chuyên cần, kiểm tra, quá trình, thi cuối kỳ và điểm chữ. Chuyên cần và kiểm tra được lưu riêng, không tự gộp vào điểm quá trình. Khi nâng cấp, chạy lại toàn bộ SQL để thêm hai cột. Các kết quả cũ hiển thị trống ở hai cột mới cho đến khi nhập điểm.
 - Các biểu mẫu quản trị báo lỗi ngay dưới ô nhập và giữ nội dung đang sửa. Điểm không hợp lệ được đánh dấu trong chính ô của bảng.
+
+## Dữ liệu mẫu mở rộng
+
+Sau khi chạy `Database/Database.sql`, chạy [DuLieuMau.sql](Database/DuLieuMau.sql) để thêm 2 khoa, 2 lớp sinh viên, 4 học phần, 6 sinh viên và 12 kết quả qua hai học kỳ. Các dòng gồm môn đạt, môn trượt và môn còn thiếu điểm. Chạy lại tệp giữ nguyên dữ liệu đã thêm hoặc chỉnh sửa.
+
+Đăng nhập bằng mã sinh viên `26091001` đến `26091006`, hoặc tài khoản giảng viên `gvhubtmau`. Mật khẩu ban đầu là `HubtDemo2026!`. Kết quả truy vấn cuối tệp cho biết mã sinh viên, mã lớp học phần và từng điểm mẫu.
