@@ -28,7 +28,7 @@ Giảng viên, sinh viên và quản trị viên đổi mật khẩu bằng **Đ
 
 - **Quản lý khoa** liệt kê số lớp, sinh viên và học phần của từng khoa. Có thể thêm, sửa và xóa khoa chưa có dữ liệu liên kết.
 - **Quản lý môn học** lưu mã, tên, khoa phụ trách, thời lượng, tín chỉ, tín chỉ học phí và trọng số thi cuối kỳ. Mỗi học phần có thể gán vào chương trình đào tạo và khai báo học phần tiên quyết, học trước hoặc song hành.
-- **Quản lý kết quả** tra cứu theo mã sinh viên, mã lớp hoặc mã học phần. Quản trị viên có thể tạo kết quả cho sinh viên theo lớp và học kỳ. Giảng viên chỉ xem, sửa các lớp được phân công.
+- **Quản lý kết quả** tra cứu theo mã sinh viên, mã lớp hoặc mã học phần. Khi thêm kết quả, quản trị viên dùng **Chọn sinh viên** để tìm theo mã hoặc họ tên, rồi dùng **Gợi ý lớp học phần** để tìm theo mã lớp, mã hoặc tên học phần. Danh sách ưu tiên học phần sinh viên đã đăng ký và học phần thuộc chương trình. Có thể bật **Hiện tất cả lớp** để chọn lớp khác. Học kỳ được điền khi lớp chỉ có một học kỳ đã ghi nhận và ô học kỳ đang trống. Giảng viên chỉ xem, sửa các lớp được phân công.
 - **Bảng điểm** tách chuyên cần, kiểm tra, quá trình, thi cuối kỳ và điểm chữ. Chuyên cần và kiểm tra được lưu riêng, không tự gộp vào điểm quá trình. Khi nâng cấp, chạy lại toàn bộ SQL để thêm hai cột. Các kết quả cũ hiển thị trống ở hai cột mới cho đến khi nhập điểm.
 - Các biểu mẫu quản trị báo lỗi ngay dưới ô nhập và giữ nội dung đang sửa. Điểm không hợp lệ được đánh dấu trong chính ô của bảng.
 

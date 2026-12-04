@@ -156,8 +156,10 @@ public class FrmQuanLyKetQua extends JPanel implements FrmTrangChu.UnsavedChange
         JTextField term = new JTextField(18);
         BieuMauKiemTra form = new BieuMauKiemTra();
         BieuMauKiemTra.Field studentField = form.field("Mã sinh viên", student,
+                FrmTrangChu.button("Chọn sinh viên", () -> chooseStudent(student)),
                 () -> student.getText().trim().matches("[0-9]{8}") ? null : "Nhập đúng 8 chữ số.");
         BieuMauKiemTra.Field classField = form.field("Mã lớp học phần", classCode,
+                FrmTrangChu.button("Gợi ý lớp học phần", () -> chooseClass(student, classCode, term)),
                 () -> positiveInteger(classCode.getText()) ? null : "Nhập mã lớp bằng số nguyên dương.");
         form.field("Học kỳ", term, () -> term.getText().trim().matches("[0-9]{5,8}")
                 ? null : "Nhập mã học kỳ, ví dụ 20261.");
@@ -179,6 +181,46 @@ public class FrmQuanLyKetQua extends JPanel implements FrmTrangChu.UnsavedChange
             keyword.setText(studentCode);
             search();
         });
+    }
+
+    private void chooseStudent(JTextField student) {
+        try {
+            Object[] choice = FrmChonDuLieu.choose(student, "Chọn sinh viên", "Tìm theo mã hoặc họ tên",
+                    new String[]{"Mã sinh viên", "Họ tên", "Lớp", "Chương trình"},
+                    control.findResultStudents(teacher), null);
+            if (choice != null) {
+                student.setText(choice[0].toString());
+            }
+        } catch (RuntimeException failure) {
+            JOptionPane.showMessageDialog(student, "Không tải được danh sách sinh viên.",
+                    "Chọn sinh viên", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void chooseClass(JTextField student, JTextField classCode, JTextField term) {
+        try {
+            String studentCode = student.getText().trim();
+            List<Object[]> choices = control.findResultClasses(studentCode, term.getText().trim(), teacher);
+            for (Object[] choice : choices) {
+                switch ((Integer) choice[4]) {
+                    case 0: choice[4] = "Đã đăng ký"; break;
+                    case 1: choice[4] = "Thuộc chương trình"; break;
+                    default: choice[4] = "Lớp khác";
+                }
+            }
+            Object[] choice = FrmChonDuLieu.choose(classCode, "Gợi ý lớp học phần", "Mã lớp, mã hoặc tên học phần",
+                    new String[]{"Mã lớp", "Mã học phần", "Tên học phần", "Học kỳ đã có", "Liên quan"},
+                    choices, studentCode.isEmpty() ? null : row -> !"Lớp khác".equals(row[4]));
+            if (choice != null) {
+                classCode.setText(choice[0].toString());
+                if (term.getText().trim().isEmpty() && choice[3] != null) {
+                    term.setText(choice[3].toString());
+                }
+            }
+        } catch (RuntimeException failure) {
+            JOptionPane.showMessageDialog(classCode, "Không tải được danh sách lớp học phần.",
+                    "Gợi ý lớp học phần", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private static boolean positiveInteger(String value) {

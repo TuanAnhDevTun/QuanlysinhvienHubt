@@ -12,6 +12,7 @@ import manager.util.TienIchHibernate;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.type.FloatType;
+import org.hibernate.type.IntegerType;
 import org.hibernate.type.StringType;
 
 /**
@@ -83,6 +84,44 @@ public class DieuKhienBangDiem {
             return session.createSQLQuery("EXEC dbo.getKetQuaHocTap :mssv")
                     .addEntity(KetQuaHocTap.class)
                     .setString("mssv", mssv).list();
+        } finally {
+            session.close();
+        }
+    }
+
+    public List<Object[]> findResultStudents(String administrator) {
+        Session session = TienIchHibernate.getSessionFactory().openSession();
+        try {
+            return session.createSQLQuery("SELECT s.mssv, CONCAT(s.ho, N' ', COALESCE(NULLIF(s.dem, N'') + N' ', N''), s.ten) AS ho_ten, "
+                    + "l.ten_lop, p.ten_ctdt FROM dbo.SinhVien s JOIN dbo.LopSV l ON l.ma_lop = s.ma_lop "
+                    + "JOIN dbo.ChuongTrinhDT p ON p.ma_ctdt = s.ma_ctdt WHERE " + accessCheck(true)
+                    + " ORDER BY s.ten, s.ho, s.mssv")
+                    .addScalar("mssv", StringType.INSTANCE).addScalar("ho_ten", StringType.INSTANCE)
+                    .addScalar("ten_lop", StringType.INSTANCE).addScalar("ten_ctdt", StringType.INSTANCE)
+                    .setString("user", administrator).list();
+        } finally {
+            session.close();
+        }
+    }
+
+    public List<Object[]> findResultClasses(String student, String term, String administrator) {
+        Session session = TienIchHibernate.getSessionFactory().openSession();
+        try {
+            return session.createSQLQuery("SELECT l.ma_lop_dk, h.ma_hp, h.ten_hp, known.hoc_ky, "
+                    + "CASE WHEN EXISTS (SELECT 1 FROM dbo.DangKyHP r WHERE r.mssv = :student AND r.ma_hp = h.ma_hp "
+                    + "AND (:term = '' OR r.hoc_ky = :term)) THEN 0 "
+                    + "WHEN EXISTS (SELECT 1 FROM dbo.SinhVien s JOIN dbo.HocPhanCTDT p ON p.ma_ctdt = s.ma_ctdt "
+                    + "WHERE s.mssv = :student AND p.ma_hp = h.ma_hp) THEN 1 ELSE 2 END AS muc_goi_y "
+                    + "FROM dbo.LopDK l JOIN dbo.HocPhan h ON h.ma_hp = l.ma_hp "
+                    + "OUTER APPLY (SELECT CASE WHEN MIN(d.hoc_ky) = MAX(d.hoc_ky) THEN MIN(d.hoc_ky) END AS hoc_ky "
+                    + "FROM dbo.DangKyLop d WHERE d.ma_lop_dk = l.ma_lop_dk) known "
+                    + "WHERE " + accessCheck(true) + " AND NOT EXISTS (SELECT 1 FROM dbo.DangKyLop d "
+                    + "WHERE d.ma_lop_dk = l.ma_lop_dk AND d.mssv = :student) "
+                    + "ORDER BY muc_goi_y, h.ma_hp, l.ma_lop_dk")
+                    .addScalar("ma_lop_dk", IntegerType.INSTANCE).addScalar("ma_hp", StringType.INSTANCE)
+                    .addScalar("ten_hp", StringType.INSTANCE).addScalar("hoc_ky", StringType.INSTANCE)
+                    .addScalar("muc_goi_y", IntegerType.INSTANCE).setString("student", student)
+                    .setString("term", term).setString("user", administrator).list();
         } finally {
             session.close();
         }

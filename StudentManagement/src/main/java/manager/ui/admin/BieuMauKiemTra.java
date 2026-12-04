@@ -23,6 +23,10 @@ public final class BieuMauKiemTra extends JPanel {
     }
 
     public Field field(String title, JComponent input, Supplier<String> validate) {
+        return field(title, input, null, validate);
+    }
+
+    public Field field(String title, JComponent input, JComponent option, Supplier<String> validate) {
         JLabel label = new JLabel(title);
         label.setLabelFor(input);
         JLabel error = new JLabel(" ");
@@ -36,7 +40,12 @@ public final class BieuMauKiemTra extends JPanel {
         layout.fill = GridBagConstraints.HORIZONTAL;
         layout.weightx = 1;
         JPanel area = new JPanel(new BorderLayout(0, 2));
-        area.add(input, BorderLayout.NORTH);
+        JPanel inputRow = new JPanel(new BorderLayout(8, 0));
+        inputRow.add(input, BorderLayout.CENTER);
+        if (option != null) {
+            inputRow.add(option, BorderLayout.EAST);
+        }
+        area.add(inputRow, BorderLayout.NORTH);
         area.add(error, BorderLayout.SOUTH);
         add(area, layout);
         Field field = new Field(input, error, validate);
