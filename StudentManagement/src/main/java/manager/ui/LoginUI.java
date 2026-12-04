@@ -21,6 +21,8 @@ public class LoginUI extends JFrame {
     private final JTextField username = new JTextField(22);
     private final JPasswordField password = new JPasswordField(22);
     private final JLabel status = new JLabel(" ");
+    private final JLabel usernameError = new JLabel(" ");
+    private final JLabel passwordError = new JLabel(" ");
     private final JButton submit = HubtWindow.button("Đăng nhập", this::login);
 
     public LoginUI() {
@@ -47,8 +49,8 @@ public class LoginUI extends JFrame {
         layout.gridy = 0;
         layout.fill = GridBagConstraints.HORIZONTAL;
         layout.insets = new Insets(4, 0, 5, 0);
-        addField(form, layout, "Tên đăng nhập", username);
-        addField(form, layout, "Mật khẩu", password);
+        addField(form, layout, "Tên đăng nhập", username, usernameError);
+        addField(form, layout, "Mật khẩu", password, passwordError);
         form.add(submit, layout);
         layout.gridy++;
         status.setFont(UITheme.FONT_BODY);
@@ -61,7 +63,7 @@ public class LoginUI extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    private static void addField(JPanel form, GridBagConstraints layout, String name, JTextField field) {
+    private static void addField(JPanel form, GridBagConstraints layout, String name, JTextField field, JLabel error) {
         JLabel label = new JLabel(name);
         label.setLabelFor(field);
         form.add(label, layout);
@@ -69,18 +71,24 @@ public class LoginUI extends JFrame {
         UITheme.styleField(field);
         form.add(field, layout);
         layout.gridy++;
+        error.setForeground(UITheme.ERROR);
+        form.add(error, layout);
+        layout.gridy++;
     }
 
     private void login() {
         String name = username.getText().trim();
         String enteredPassword = new String(password.getPassword());
+        usernameError.setText(" ");
+        passwordError.setText(" ");
+        message(" ", false);
         if (!name.matches("[A-Za-z0-9_]{5,25}")) {
-            message("Nhập tên đăng nhập từ 5–25 ký tự.", true);
+            usernameError.setText("Nhập 5–25 ký tự chữ, số hoặc dấu gạch dưới.");
             username.requestFocusInWindow();
             return;
         }
         if (enteredPassword.isEmpty()) {
-            message("Nhập mật khẩu.", true);
+            passwordError.setText("Nhập mật khẩu.");
             password.requestFocusInWindow();
             return;
         }
@@ -105,7 +113,7 @@ public class LoginUI extends JFrame {
                 try {
                     UserType role = get();
                     if (role == null) {
-                        message("Tên đăng nhập hoặc mật khẩu không đúng.", true);
+                        passwordError.setText("Tên đăng nhập hoặc mật khẩu không đúng.");
                         return;
                     }
                     JFrame workspace;

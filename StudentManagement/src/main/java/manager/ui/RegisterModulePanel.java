@@ -17,6 +17,7 @@ public class RegisterModulePanel extends JPanel implements HubtWindow.UnsavedCha
     private final JComboBox<String> semester = new JComboBox<>();
     private final JTextField code = new JTextField(13);
     private final JLabel status = new JLabel(" ");
+    private final JLabel codeError = new JLabel(" ");
     private final JLabel total = new JLabel();
     private final Map<String, RegisterModuleEntity> draft = new LinkedHashMap<>();
     private final Set<String> saved = new LinkedHashSet<>();
@@ -61,7 +62,11 @@ public class RegisterModulePanel extends JPanel implements HubtWindow.UnsavedCha
         JPanel footer = new JPanel(new BorderLayout());
         footer.add(status, BorderLayout.CENTER);
         footer.add(total, BorderLayout.EAST);
-        add(toolbar, BorderLayout.NORTH);
+        JPanel controls = new JPanel(new BorderLayout());
+        controls.add(toolbar, BorderLayout.NORTH);
+        codeError.setForeground(UITheme.ERROR);
+        controls.add(codeError, BorderLayout.SOUTH);
+        add(controls, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
         add(footer, BorderLayout.SOUTH);
         load(false);
@@ -113,16 +118,17 @@ public class RegisterModulePanel extends JPanel implements HubtWindow.UnsavedCha
             return;
         }
         String value = code.getText().trim().toUpperCase(Locale.ROOT);
-        if (value.isEmpty()) {
-            message("Nhập mã học phần.", true);
+        codeError.setText(" ");
+        if (!value.matches("[A-Z0-9_-]{1,20}")) {
+            rejectCode("Nhập mã học phần tối đa 20 ký tự.");
             return;
         }
         try {
             RegisterModuleEntity module = control.getModule(value);
             if (module == null) {
-                message("Không tìm thấy mã học phần.", true);
+                rejectCode("Không tìm thấy mã học phần.");
             } else if (draft.putIfAbsent(module.getMaHp(), module) != null) {
-                message("Học phần đã có trong danh sách.", true);
+                rejectCode("Học phần đã có trong danh sách.");
             } else {
                 renderRows();
                 code.setText("");
@@ -131,6 +137,11 @@ public class RegisterModulePanel extends JPanel implements HubtWindow.UnsavedCha
         } catch (RuntimeException failure) {
             message("Không tra cứu được học phần.", true);
         }
+    }
+
+    private void rejectCode(String message) {
+        codeError.setText(message);
+        code.requestFocusInWindow();
     }
 
     private void removeModule() {

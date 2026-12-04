@@ -15,11 +15,19 @@ Mật khẩu ban đầu của các tài khoản mẫu bên dưới là **`HubtDe
 
 | Tên đăng nhập | Vai trò | Thao tác thử |
 |---|---|---|
-| `adminhubt` | Quản trị viên | Mở **Khoa và sinh viên**, thêm hoặc sửa khoa, thêm hoặc sửa hồ sơ, tìm theo mã/họ tên và lọc theo khoa, xem kết quả môn học. |
-| `gvhubt` | Giảng viên | Tra cứu điểm theo mã sinh viên `26090001` hoặc mã lớp học phần ở bảng kết quả sau khi chạy SQL. Sửa và lưu điểm quá trình, điểm thi và điểm chữ trong lớp được phân công. |
+| `adminhubt` | Quản trị viên | Mở **Quản lý khoa**, **Quản lý sinh viên**, **Quản lý môn học** hoặc **Quản lý kết quả**. |
+| `gvhubt` | Giảng viên | Tra cứu điểm theo mã sinh viên `26090001` hoặc mã lớp học phần ở bảng kết quả sau khi chạy SQL. Sửa và lưu điểm chuyên cần, điểm kiểm tra, điểm quá trình, điểm thi và điểm chữ trong lớp được phân công. |
 | `26090001` | Sinh viên | Xem kết quả hai học phần và tra cứu sinh viên. |
 | `26090002` | Sinh viên | Xem kết quả Nguyên lý kế toán và thử bộ lọc khoa khác. |
 
 Khi thêm hồ sơ, quản trị viên tạo tài khoản sinh viên trước bằng cùng mã sinh viên (8 chữ số). Có thể dùng lớp mẫu `HUBT-IT-K26` hoặc `HUBT-KT-K26` và chương trình đào tạo `260901`. Giảng viên chốt điểm chữ trong bảng. GPA tính theo điểm chữ và tín chỉ của học kỳ, CPA dùng điểm chữ cao nhất của mỗi học phần đến học kỳ đó. Thang điểm mặc định của dự án là A+/A = 4, B+ = 3,5, B = 3, C+ = 2,5, C = 2, D+ = 1,5, D = 1 và F = 0. Điểm I, R và kết quả chưa có điểm chữ không tham gia tính GPA. Nếu chưa có điểm chữ quy đổi, báo cáo dùng GPA/CPA đã lưu nếu có.
 
 Giảng viên, sinh viên và quản trị viên đổi mật khẩu bằng **Đổi mật khẩu**. Sinh viên lưu, thay đổi hoặc bỏ học phần tại **Đăng ký học phần**. Quản trị viên tạo tài khoản lẻ hoặc theo dải mã, đặt lại mật khẩu và xóa tài khoản trong **Quản lý tài khoản**.
+
+## Quản lý đào tạo
+
+- **Quản lý khoa** liệt kê số lớp, sinh viên và học phần của từng khoa. Có thể thêm, sửa và xóa khoa chưa có dữ liệu liên kết.
+- **Quản lý môn học** lưu mã, tên, khoa phụ trách, thời lượng, tín chỉ, tín chỉ học phí và trọng số thi cuối kỳ. Mỗi học phần có thể gán vào chương trình đào tạo và khai báo học phần tiên quyết, học trước hoặc song hành.
+- **Quản lý kết quả** tra cứu theo mã sinh viên, mã lớp hoặc mã học phần. Quản trị viên có thể tạo kết quả cho sinh viên theo lớp và học kỳ. Giảng viên chỉ xem, sửa các lớp được phân công.
+- **Bảng điểm** tách chuyên cần, kiểm tra, quá trình, thi cuối kỳ và điểm chữ. Chuyên cần và kiểm tra được lưu riêng, không tự gộp vào điểm quá trình. Khi nâng cấp, chạy lại toàn bộ SQL để thêm hai cột. Các kết quả cũ hiển thị trống ở hai cột mới cho đến khi nhập điểm.
+- Các biểu mẫu quản trị báo lỗi ngay dưới ô nhập và giữ nội dung đang sửa. Điểm không hợp lệ được đánh dấu trong chính ô của bảng.

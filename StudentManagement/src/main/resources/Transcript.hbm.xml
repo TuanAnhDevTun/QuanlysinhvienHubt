@@ -67,6 +67,8 @@ Contributor(s):
         <property name="diemCk" type="float">
             <column name="diem_ck" />
         </property>
+        <property name="diemChuyenCan" column="diem_chuyen_can" type="float"/>
+        <property name="diemKiemTra" column="diem_kiem_tra" type="float"/>
         <property name="diemChu" type="string">
             <column name="diem_chu" />
         </property>

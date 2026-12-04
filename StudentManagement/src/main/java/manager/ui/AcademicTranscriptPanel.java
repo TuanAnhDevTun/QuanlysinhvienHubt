@@ -11,7 +11,7 @@ public class AcademicTranscriptPanel extends JPanel {
     private final AcademicTranscriptControl control = new AcademicTranscriptControl();
     private final JLabel status = new JLabel(" ");
     private final DefaultTableModel grades = readOnly("Học kỳ", "Mã HP", "Tên học phần",
-            "Tín chỉ", "Lớp HP", "Điểm QT", "Điểm thi", "Điểm chữ");
+            "Tín chỉ", "Lớp HP", "Quá trình", "Thi cuối kỳ", "Điểm chữ", "Chuyên cần", "Kiểm tra");
     private final DefaultTableModel totals = readOnly("Học kỳ", "GPA", "CPA", "Tín chỉ qua",
             "Tích lũy", "Tín chỉ nợ", "Đã đăng ký", "Trình độ", "Thiếu điểm");
     private final String student;
@@ -38,7 +38,8 @@ public class AcademicTranscriptPanel extends JPanel {
         try {
             for (AcademicTranscriptEntity entry : control.getTranscriptByStudentCode(student)) {
                 grades.addRow(new Object[]{entry.getHocKy(), entry.getMaHp(), entry.getTenHp(), entry.getTc(),
-                    entry.getMaLopDK(), entry.getDiemQt(), entry.getDiemCk(), entry.getDiemChu()});
+                    entry.getMaLopDK(), entry.getDiemQt(), entry.getDiemCk(), entry.getDiemChu(),
+                    entry.getDiemChuyenCan(), entry.getDiemKiemTra()});
             }
             for (StudyResultEntity entry : control.getStudyResult(student)) {
                 totals.addRow(new Object[]{entry.getHocKy(), entry.getGpa(), entry.getCpa(), entry.getTcQua(),

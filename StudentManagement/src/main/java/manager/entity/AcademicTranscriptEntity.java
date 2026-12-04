@@ -57,6 +57,22 @@ public class AcademicTranscriptEntity implements Serializable{
         this.diemCk = diemCk;
     }
 
+    public Float getDiemChuyenCan() {
+        return diemChuyenCan;
+    }
+
+    public void setDiemChuyenCan(Float score) {
+        diemChuyenCan = score;
+    }
+
+    public Float getDiemKiemTra() {
+        return diemKiemTra;
+    }
+
+    public void setDiemKiemTra(Float score) {
+        diemKiemTra = score;
+    }
+
     public void setDiemChu(String diemChu) {
         this.diemChu = diemChu;
     }
@@ -107,6 +123,8 @@ public class AcademicTranscriptEntity implements Serializable{
     private String hocKy;
     private Float diemQt;
     private Float diemCk;
+    private Float diemChuyenCan;
+    private Float diemKiemTra;
     private String diemChu;
     private String tenHp;
     private String maHp;

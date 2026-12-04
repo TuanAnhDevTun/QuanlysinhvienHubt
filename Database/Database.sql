@@ -735,6 +735,21 @@ BEGIN
 END');
 GO
 
+IF COL_LENGTH(N'dbo.DangKyLop', N'diem_chuyen_can') IS NULL
+BEGIN
+    ALTER TABLE dbo.DangKyLop ADD diem_chuyen_can float NULL;
+END;
+IF COL_LENGTH(N'dbo.DangKyLop', N'diem_kiem_tra') IS NULL
+BEGIN
+    ALTER TABLE dbo.DangKyLop ADD diem_kiem_tra float NULL;
+END;
+GO
+IF OBJECT_ID(N'dbo.CK_DangKyLop_ChuyenCan', N'C') IS NULL
+    ALTER TABLE dbo.DangKyLop ADD CONSTRAINT CK_DangKyLop_ChuyenCan CHECK (diem_chuyen_can BETWEEN 0 AND 10);
+IF OBJECT_ID(N'dbo.CK_DangKyLop_KiemTra', N'C') IS NULL
+    ALTER TABLE dbo.DangKyLop ADD CONSTRAINT CK_DangKyLop_KiemTra CHECK (diem_kiem_tra BETWEEN 0 AND 10);
+GO
+
 -- Tài khoản mẫu cho môi trường kiểm thử cục bộ.
 -- Có thể đổi mật khẩu mẫu trước khi chạy lần đầu. Tài khoản đã tồn tại giữ nguyên mật khẩu.
 SET XACT_ABORT ON;
@@ -795,11 +810,11 @@ JOIN dbo.Users u ON u.user_name = 'gvhubt' AND u.permission = 'g'
 WHERE l.loai_lop = 'HUBT-DEMO' AND l.ma_hp IN ('HUBT101', 'HUBT102')
 AND NOT EXISTS (SELECT 1 FROM dbo.PhanQuyenLopDK p WHERE p.ma_lop_dk = l.ma_lop_dk AND p.ma_giaovien = u.user_name);
 
-INSERT dbo.DangKyLop (mssv, ma_lop_dk, hoc_ky, diem_qt, diem_ck, diem_chu)
-SELECT s.mssv, l.ma_lop_dk, '20261', demo.diem_qt, demo.diem_ck, demo.diem_chu
-FROM (VALUES ('26090001', 'HUBT101', 8.0, 8.5, 'B+'),
-             ('26090001', 'HUBT102', 8.5, 9.0, 'A'),
-             ('26090002', 'HUBT201', 7.0, 8.0, 'B')) demo(mssv, ma_hp, diem_qt, diem_ck, diem_chu)
+INSERT dbo.DangKyLop (mssv, ma_lop_dk, hoc_ky, diem_qt, diem_ck, diem_chu, diem_chuyen_can, diem_kiem_tra)
+SELECT s.mssv, l.ma_lop_dk, '20261', demo.diem_qt, demo.diem_ck, demo.diem_chu, demo.diem_cc, demo.diem_kt
+FROM (VALUES ('26090001', 'HUBT101', 8.0, 8.5, 'B+', 9.0, 7.0),
+             ('26090001', 'HUBT102', 8.5, 9.0, 'A', 9.5, 7.5),
+             ('26090002', 'HUBT201', 7.0, 8.0, 'B', 8.0, 6.0)) demo(mssv, ma_hp, diem_qt, diem_ck, diem_chu, diem_cc, diem_kt)
 JOIN dbo.SinhVien s ON s.mssv = demo.mssv
 JOIN dbo.LopDK l ON l.ma_hp = demo.ma_hp AND l.loai_lop = 'HUBT-DEMO'
 WHERE NOT EXISTS (SELECT 1 FROM dbo.DangKyLop d WHERE d.mssv = s.mssv AND d.ma_lop_dk = l.ma_lop_dk);

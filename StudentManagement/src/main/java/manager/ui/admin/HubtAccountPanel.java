@@ -71,57 +71,73 @@ final class HubtAccountPanel extends JPanel {
         JTextField username = new JTextField(20);
         JPasswordField password = new JPasswordField(20);
         JComboBox<String> role = new JComboBox<>(new String[]{"Sinh viên", "Giảng viên", "Quản trị viên"});
-        if (!confirm("Tạo tài khoản", form("Tên đăng nhập", username, "Vai trò", role, "Mật khẩu ban đầu", password))) {
-            return;
-        }
-        String name = username.getText().trim();
-        int selectedRole = role.getSelectedIndex();
-        if (selectedRole == 0 ? !name.matches("[0-9]{8}") : !name.matches("[A-Za-z0-9_]{5,25}")) {
-            error("Mã sinh viên cần 8 chữ số. Tên giảng viên hoặc quản trị viên cần 5–25 ký tự chữ, số hoặc dấu gạch dưới.");
-            return;
-        }
-        saveNew(Collections.singletonList(name), new String[]{"s", "g", "a"}[selectedRole], password);
+        InlineForm form = new InlineForm();
+        form.field("Vai trò", role, () -> null);
+        InlineForm.Field usernameField = form.field("Tên đăng nhập", username, () -> {
+            String name = username.getText().trim();
+            if (role.getSelectedIndex() == 0) {
+                return name.matches("[0-9]{8}") ? null : "Nhập mã sinh viên gồm 8 chữ số.";
+            }
+            return name.matches("[A-Za-z0-9_]{5,25}") ? null : "Nhập 5–25 ký tự chữ, số hoặc dấu gạch dưới.";
+        });
+        form.field("Mật khẩu ban đầu", password, () -> password.getPassword().length < 8 ? "Nhập ít nhất 8 ký tự." : null);
+        form.showDialog(this, "Tạo tài khoản", () -> {
+            try {
+                saveNew(Collections.singletonList(username.getText().trim()),
+                        new String[]{"s", "g", "a"}[role.getSelectedIndex()], password);
+            } catch (org.hibernate.exception.ConstraintViolationException failure) {
+                int code = failure.getSQLException().getErrorCode();
+                if (code == 2627 || code == 2601) {
+                    usernameField.reject("Tên đăng nhập đã tồn tại.");
+                }
+                throw failure;
+            }
+        });
     }
 
     private void createGroup() {
         JTextField first = new JTextField(12);
         JTextField last = new JTextField(12);
         JPasswordField password = new JPasswordField(20);
-        if (!confirm("Tạo tài khoản sinh viên theo dải mã",
-                form("Mã đầu", first, "Mã cuối", last, "Mật khẩu ban đầu", password))) {
-            return;
-        }
-        String start = first.getText().trim();
-        String end = last.getText().trim();
-        if (!start.matches("[0-9]{8}") || !end.matches("[0-9]{8}")) {
-            error("Nhập mã sinh viên gồm 8 chữ số.");
-            return;
-        }
-        int lower = Integer.parseInt(start);
-        int upper = Integer.parseInt(end);
-        if (upper < lower || upper - lower >= 200) {
-            error("Mã cuối phải từ mã đầu trở lên. Mỗi lượt tạo tối đa 200 tài khoản.");
-            return;
-        }
-        List<String> names = new ArrayList<>();
-        for (int code = lower; code <= upper; code++) {
-            names.add(String.format(Locale.ROOT, "%08d", code));
-        }
-        saveNew(names, "s", password);
+        InlineForm form = new InlineForm();
+        form.field("Mã đầu", first, () -> first.getText().trim().matches("[0-9]{8}") ? null : "Nhập đúng 8 chữ số.");
+        InlineForm.Field endField = form.field("Mã cuối", last, () -> {
+            String start = first.getText().trim();
+            String end = last.getText().trim();
+            if (!end.matches("[0-9]{8}")) {
+                return "Nhập đúng 8 chữ số.";
+            }
+            if (start.matches("[0-9]{8}")) {
+                int difference = Integer.parseInt(end) - Integer.parseInt(start);
+                if (difference < 0 || difference >= 200) {
+                    return "Mã cuối từ mã đầu trở lên, tối đa 200 tài khoản.";
+                }
+            }
+            return null;
+        });
+        form.field("Mật khẩu ban đầu", password, () -> password.getPassword().length < 8 ? "Nhập ít nhất 8 ký tự." : null);
+        form.showDialog(this, "Tạo tài khoản sinh viên theo dải mã", () -> {
+            int lower = Integer.parseInt(first.getText().trim());
+            int upper = Integer.parseInt(last.getText().trim());
+            List<String> names = new ArrayList<>();
+            for (int code = lower; code <= upper; code++) {
+                names.add(String.format(Locale.ROOT, "%08d", code));
+            }
+            try {
+                saveNew(names, "s", password);
+            } catch (org.hibernate.exception.ConstraintViolationException failure) {
+                int code = failure.getSQLException().getErrorCode();
+                if (code == 2627 || code == 2601) {
+                    endField.reject("Khoảng mã có tài khoản trùng. Hãy sửa dải mã.");
+                }
+                throw failure;
+            }
+        });
     }
 
     private void saveNew(List<String> names, String role, JPasswordField field) {
-        String password = new String(field.getPassword());
-        if (password.length() < 8) {
-            error("Mật khẩu cần ít nhất 8 ký tự.");
-            return;
-        }
-        try {
-            control.createAccounts(names, role, LoginUI.passwordHash(password));
-            refresh("Đã tạo " + names.size() + " tài khoản.");
-        } catch (RuntimeException failure) {
-            error("Không tạo được tài khoản. Kiểm tra tên bị trùng và kết nối SQL Server.");
-        }
+        control.createAccounts(names, role, LoginUI.passwordHash(new String(field.getPassword())));
+        refresh("Đã tạo " + names.size() + " tài khoản.");
     }
 
     private void reset() {
@@ -129,21 +145,13 @@ final class HubtAccountPanel extends JPanel {
         if (name == null) {
             return;
         }
-        JPasswordField field = new JPasswordField(20);
-        if (!confirm("Đặt lại mật khẩu cho " + name, form("Mật khẩu mới", field))) {
-            return;
-        }
-        String password = new String(field.getPassword());
-        if (password.length() < 8) {
-            error("Mật khẩu cần ít nhất 8 ký tự.");
-            return;
-        }
-        try {
-            control.resetPassword(name, LoginUI.passwordHash(password));
+        JPasswordField password = new JPasswordField(20);
+        InlineForm form = new InlineForm();
+        form.field("Mật khẩu mới", password, () -> password.getPassword().length < 8 ? "Nhập ít nhất 8 ký tự." : null);
+        form.showDialog(this, "Đặt lại mật khẩu cho " + name, () -> {
+            control.resetPassword(name, LoginUI.passwordHash(new String(password.getPassword())));
             refresh("Đã đặt lại mật khẩu cho " + name + ".");
-        } catch (RuntimeException failure) {
-            error("Không đặt lại được mật khẩu.");
-        }
+        });
     }
 
     private void delete() {
@@ -186,12 +194,4 @@ final class HubtAccountPanel extends JPanel {
                 == JOptionPane.OK_OPTION;
     }
 
-    private static JPanel form(Object... fields) {
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        for (int index = 0; index < fields.length; index += 2) {
-            form.add(new JLabel((String) fields[index]));
-            form.add((JComponent) fields[index + 1]);
-        }
-        return form;
-    }
 }
