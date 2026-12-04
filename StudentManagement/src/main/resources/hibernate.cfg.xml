@@ -47,12 +47,12 @@ Contributor(s):
     <property name="hibernate.connection.username">sa</property>
     <property name="hibernate.show_sql">true</property>
     <property name="hibernate.query.factory_class">org.hibernate.hql.internal.classic.ClassicQueryTranslatorFactory</property>
-    <mapping resource="ClassList.hbm.xml"/>
-    <mapping resource="Information.hbm.xml"/>
-    <mapping resource="ModuleList.hbm.xml"/>
-    <mapping resource="Transcript.hbm.xml"/>
-    <mapping resource="StudyResult.hbm.xml"/>
-    <mapping resource="admin/Account.hbm.xml"/>
-    <mapping resource="RegisterModule.hbm.xml"/>
+    <mapping resource="SinhVienTrongLop.hbm.xml"/>
+    <mapping resource="ThongTinSinhVien.hbm.xml"/>
+    <mapping resource="HocPhan.hbm.xml"/>
+    <mapping resource="BangDiemHocPhan.hbm.xml"/>
+    <mapping resource="KetQuaHocTap.hbm.xml"/>
+    <mapping resource="admin/TaiKhoan.hbm.xml"/>
+    <mapping resource="DangKyHocPhan.hbm.xml"/>
   </session-factory>
 </hibernate-configuration>

@@ -1,4 +1,4 @@
-﻿-- Dữ liệu giả lập để thử bảng điểm HUBT. Chạy Database.sql trước, sau đó chạy toàn bộ tệp này.
+﻿-- Dữ liệu giả lập để thử bảng điểm HUBT. Chạy CoSoDuLieu.sql trước, sau đó chạy toàn bộ tệp này.
 -- Có thể chạy lại. Giữ nguyên hồ sơ, tài khoản và điểm đã có.
 USE [StudentManager];
 GO
